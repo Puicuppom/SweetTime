@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sweet Times 💖</title>
+     <meta name="theme-color" content="#f43f5e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="pink">
+    <meta name="apple-mobile-web-app-title" content="SweetTimes">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3670/3670224.png">
+    <link rel="manifest" href="manifest.json">
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./service-worker.js')
+            .then(reg => console.log('Sweet Times SW Registered'))
+            .catch(err => console.log('SW Registration Failed', err));
+        });
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Itim&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        body { 
+            font-family: 'Itim', cursive; 
+        }
+        .animate-fade-in { 
+            animation: fadeIn 0.5s ease-in-out; 
+        }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.6);
+            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        .coupon-bg-preview {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .coupon-bg-preview.selected {
+            border-color: #f43f5e; 
+        }
+        
+        /* Pattern Classes */
+        .bg-pattern-pink-dot {
+            background-color: #fbcfe8;
+            background-image: radial-gradient(#ffffffb3 1px, transparent 0);
+            background-size: 8px 8px;
+        }
+        .bg-pattern-blue-cross {
+            background-color: #bfdbfe;
+            background-image: linear-gradient(0deg, transparent 50%, #ffffff88 50%), linear-gradient(90deg, #ffffff88 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+        .bg-pattern-stripes-rose {
+            background-color: #f9a8d4;
+            background-image: repeating-linear-gradient(-45deg, #a78bfa 0, #a78bfa 1px, #f9a8d4 1px, #f9a8d4 8px);
+        }
+        .bg-pattern-yellow-grid {
+            background-color: #fcd34d;
+            background-image: linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px);
+            background-size: 15px 15px;
+        }
+        .bg-pattern-hearts {
+            background-color: #fda4af;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23ffffff' fill-opacity='0.4' d='M9.3 1.9c-0.2-0.2-0.6-0.3-0.9-0.3c-0.3 0-0.6 0.1-0.8 0.3L5 4.7L2.4 1.9C2.2 1.7 1.9 1.6 1.6 1.6c-0.3 0-0.7 0.1-0.9 0.3c-0.4 0.4-0.4 1.1 0 1.5l3.5 3.5c0.2 0.2 0.6 0.2 0.8 0L9.3 3.4C9.7 3 9.7 2.3 9.3 1.9z'/%3E%3C/svg%3E");
+            background-size: 20px 20px;
+        }
+        .bg-pattern-green-diag {
+            background-color: #a7f3d0;
+            background-image: linear-gradient(135deg, #10b981 10%, transparent 10%, transparent 50%, #10b981 50%, #10b981 60%, transparent 60%, transparent 100%);
+            background-size: 7.07px 7.07px;
+        }
+        .bg-pattern-purple-honeycomb {
+            background-color: #e9d5ff;
+            background-image: radial-gradient(circle at 50% 100%, #d8b4fe 2.5%, transparent 2.5%), radial-gradient(circle at 50% 0%, #d8b4fe 2.5%, transparent 2.5%);
+            background-size: 40px 40px;
+        }
+    </style>
+</head>
+<body class="text-gray-800 bg-gradient-to-br from-rose-100 via-pink-100 to-orange-200">
+
+    <!-- Login Section -->
+    <div id="login-section" class="min-h-screen flex items-center justify-center p-4">
+        <div class="glassmorphism p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center">
+            <h1 class="text-4xl font-bold text-rose-500 mb-2">Sweet Times</h1>
+            <p class="text-gray-600 mb-6">💖 PUI & NOON 💖</p>
+            <form id="login-form">
+                <div class="mb-4 text-left">
+                    <label class="block text-gray-700 mb-1" for="email">อีเมล</label>
+                    <input id="email" type="email" class="w-full px-4 py-2 bg-white/50 border-2 border-transparent rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400" required />
+                </div>
+                <div class="mb-6 text-left">
+                    <label class="block text-gray-700 mb-1" for="password">รหัสผ่าน</label>
+                    <input id="password" type="password" class="w-full px-4 py-2 bg-white/50 border-2 border-transparent rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400" required />
+                </div>
+                <p id="error-message" class="text-red-500 text-center mb-4 hidden"></p>
+                <button type="submit" id="login-button" class="w-full bg-gradient-to-br from-pink-500 to-orange-400 text-white py-2.5 rounded-lg hover:from-pink-600 hover:to-orange-500 transition-all shadow-lg">
+                    เข้าสู่ระบบ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Diary Section -->
+    <div id="diary-section" class="hidden min-h-screen p-4 sm:p-8">
+        <div class="max-w-3xl mx-auto">
+            <header class="flex justify-between items-center mb-8 p-4 rounded-2xl glassmorphism shadow-lg">
+                <div>
+                    <h1 class="text-4xl font-bold text-rose-600">Sweet Times</h1>
+                    <p class="text-gray-600">PUI & NOON</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="toggle-view-button" class="bg-white/60 text-gray-800 font-semibold px-4 py-2 rounded-lg hover:bg-white shadow-sm transition-all flex items-center space-x-2">
+                        <svg id="toggle-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>
+                        <span id="toggle-text">สลับไปคูปอง</span>
+                    </button>
+                    <button id="logout-button" class="bg-white/60 text-gray-800 font-semibold px-4 py-2 rounded-lg hover:bg-white shadow-sm transition-all">
+                        ออกจากระบบ
+                    </button>
+                </div>
+            </header>
+
+            <div id="diary-content">
+                <div class="mb-8">
+                    <button id="show-form-button" class="w-full bg-gradient-to-br from-pink-500 to-orange-400 text-white px-8 py-3 rounded-xl text-lg shadow-xl hover:shadow-2xl border border-white/50 transition-all transform hover:scale-[1.02] flex items-center justify-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>สร้างนัดหมายใหม่</span>
+                    </button>
+                </div>
+
+                <div id="new-date-form-container" class="glassmorphism p-6 rounded-2xl shadow-xl mb-8 hidden">
+                    <h2 id="form-title" class="text-2xl font-bold text-rose-600 mb-4 text-center">สร้างนัดหมายใหม่</h2>
+                    <form id="new-date-form" class="space-y-4">
+                        <input type="hidden" id="editing-date-id">
+                        
+                        <div id="coupon-usage-section" class="pt-4 pb-2 border-t border-rose-100 hidden">
+                            <label class="block text-gray-700 mb-1">ใช้คูปองแทนการชวนไหม? (ไม่บังคับ)</label>
+                            <select id="coupon-to-use" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400">
+                                <option value="">-- ไม่ใช้คูปอง --</option>
+                            </select>
+                            <p id="coupon-details" class="text-sm text-gray-500 mt-2 hidden italic"></p>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-gray-700 mb-1">ชื่อเล่นของคุณ (คนชวน)</label>
+                            <select id="creator-name" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400 disabled:bg-gray-100/70" required>
+                                <option value="" disabled selected>-- กรุณาเลือกชื่อของคุณ --</option>
+                                <option value="Pui">Pui</option>
+                                <option value="Noon">Noon</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-1">หัวข้อนัดหมาย</label>
+                            <input id="title" type="text" placeholder="เช่น ไปเดทดูดาวกัน! ✨" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400" required />
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-1">คำอธิบายเล็กๆ น้อยๆ</label>
+                            <textarea id="description" placeholder="อยากไปนอนดูดาวด้วยกันนะ 😊" rows="3" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-1">วันและเวลา</label>
+                            <input id="event-datetime" type="datetime-local" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400" required />
+                        </div>
+                        <div class="flex items-center justify-end pt-2 space-x-4">
+                            <button type="button" id="cancel-new-date" class="text-gray-600 hover:text-rose-500 font-semibold">ยกเลิก</button>
+                            <button type="submit" id="save-date-button" class="bg-rose-500 text-white px-6 py-2 rounded-lg hover:bg-rose-600 transition-colors shadow-md">ส่งคำเชิญ</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="mb-8 p-1.5 rounded-xl glassmorphism">
+                    <nav class="flex space-x-2">
+                        <button id="tab-pending" onclick="changeTab('pending')" class="tab-button flex-1 flex items-center justify-center py-2 px-1 font-medium text-sm rounded-lg transition-all">
+                            <span>รอการตอบรับ</span>
+                            <span id="count-pending" class="ml-2 bg-yellow-200 text-yellow-800 text-xs font-semibold px-2 py-0.5 rounded-full hidden">0</span>
+                        </button>
+                        <button id="tab-upcoming" onclick="changeTab('upcoming')" class="tab-button flex-1 flex items-center justify-center py-2 px-1 font-medium text-sm rounded-lg transition-all">
+                            <span>นัดหมายที่จะถึง</span>
+                            <span id="count-upcoming" class="ml-2 bg-rose-200 text-rose-800 text-xs font-semibold px-2 py-0.5 rounded-full hidden">0</span>
+                        </button>
+                        <button id="tab-past" onclick="changeTab('past')" class="tab-button flex-1 flex items-center justify-center py-2 px-1 font-medium text-sm rounded-lg transition-all">
+                            <span>ความทรงจำ</span>
+                            <span id="count-past" class="ml-2 bg-gray-200 text-gray-800 text-xs font-semibold px-2 py-0.5 rounded-full hidden">0</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <div id="dates-list" class="space-y-5"></div>
+                <div id="pagination-controls" class="mt-8 flex justify-between items-center hidden">
+                    <button id="prev-button" onclick="changePage(-1)" class="bg-white/80 text-gray-700 px-4 py-2 rounded-lg shadow-md hover:bg-white disabled:opacity-50">← ก่อนหน้า</button>
+                    <span id="page-info" class="text-sm text-gray-800 font-semibold glassmorphism py-2 px-4 rounded-lg"></span>
+                    <button id="next-button" onclick="changePage(1)" class="bg-white/80 text-gray-700 px-4 py-2 rounded-lg shadow-md hover:bg-white disabled:opacity-50">ถัดไป →</button>
+                </div>
+            </div>
+
+            <!-- Coupon Section -->
+            <div id="coupon-content" class="hidden">
+                <div class="mb-8">
+                    <button id="show-coupon-form-button" class="w-full bg-gradient-to-br from-indigo-500 to-blue-400 text-white px-8 py-3 rounded-xl text-lg shadow-xl hover:shadow-2xl border border-white/50 transition-all transform hover:scale-[1.02] flex items-center justify-center space-x-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"></rect><path d="M12 21V12"></path><path d="M16 8h-4a4 4 0 1 1 0-8h4v8Z"></path></svg>
+                        <span>สร้างคูปองใหม่</span>
+                    </button>
+                </div>
+
+                <div id="new-coupon-form-container" class="glassmorphism p-6 rounded-2xl shadow-xl mb-8 hidden">
+                    <h2 class="text-2xl font-bold text-indigo-600 mb-4 text-center">สร้างคูปองสุดพิเศษ</h2>
+                    <form id="new-coupon-form" class="space-y-4">
+                       <div>
+                           <label class="block text-gray-700 mb-1">ชื่อเล่นของคุณ (ผู้ให้คูปอง)</label>
+                           <select id="coupon-creator-name" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:bg-gray-100/70" required>
+                               <option value="" disabled selected>-- กรุณาเลือกชื่อของคุณ --</option>
+                               <option value="Pui">Pui</option>
+                               <option value="Noon">Noon</option>
+                           </select>
+                       </div>
+                       <div>
+                           <label class="block text-gray-700 mb-1">ชื่อคูปอง</label>
+                           <input id="coupon-title" type="text" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400" required />
+                       </div>
+                       <div>
+                           <label class="block text-gray-700 mb-1">รายละเอียดและเงื่อนไขการใช้</label>
+                           <textarea id="coupon-description" rows="3" class="w-full px-4 py-2 border-2 border-transparent bg-white/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400" required></textarea>
+                       </div>
+                       <div class="pt-2">
+                           <label class="block text-gray-700 mb-2">เลือกพื้นหลังคูปอง</label>
+                           <div id="coupon-bg-selection" class="flex flex-wrap gap-3">
+                               <div class="coupon-bg-preview bg-pattern-pink-dot selected" data-class="bg-pattern-pink-dot"></div>
+                               <div class="coupon-bg-preview bg-pattern-blue-cross" data-class="bg-pattern-blue-cross"></div>
+                               <div class="coupon-bg-preview bg-pattern-stripes-rose" data-class="bg-pattern-stripes-rose"></div>
+                               <div class="coupon-bg-preview bg-pattern-yellow-grid" data-class="bg-pattern-yellow-grid"></div>
+                               <div class="coupon-bg-preview bg-pattern-hearts" data-class="bg-pattern-hearts"></div>
+                               <div class="coupon-bg-preview bg-pattern-green-diag" data-class="bg-pattern-green-diag"></div>
+                               <div class="coupon-bg-preview bg-pattern-purple-honeycomb" data-class="bg-pattern-purple-honeycomb"></div>
+                           </div>
+                           <input type="hidden" id="selected-coupon-bg" value="bg-pattern-pink-dot">
+                       </div>
+
+                       <div class="flex items-center justify-end pt-2 space-x-4">
+                            <button type="button" id="cancel-new-coupon" class="text-gray-600 hover:text-indigo-500 font-semibold">ยกเลิก</button>
+                            <button type="submit" id="save-coupon-button" class="bg-indigo-500 text-white px-6 py-2 rounded-lg hover:bg-indigo-600 shadow-md">สร้างคูปอง</button>
+                       </div>
+                    </form>
+                </div>
+                
+                <h3 class="text-2xl font-bold text-indigo-700 mb-4">คลังคูปอง</h3>
+                <div id="coupon-list" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://fmbympgecspgqtnazrbm.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtYnltcGdlY3NwZ3F0bmF6cmJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA3NDkwOTksImV4cCI6MjA2NjMyNTA5OX0.rqOrNDNRTF7WnDS6utTTKfFoNZKPiMZV_ttqYzYCaJs';
+        const USER_IDS = { Pui: '6c2d9e89-f6dc-4ce1-abb5-ff3747e5066a', Noon: '74527e79-eb4d-4541-9aad-956dd72bb601' };
+        
+        const { createClient } = supabase;
+        const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        const loginSection = document.getElementById('login-section');
+        const diarySection = document.getElementById('diary-section');
+        const loginForm = document.getElementById('login-form');
+        const errorMessage = document.getElementById('error-message');
+        const logoutButton = document.getElementById('logout-button');
+        const datesList = document.getElementById('dates-list');
+        const showFormButton = document.getElementById('show-form-button');
+        const newDateFormContainer = document.getElementById('new-date-form-container');
+        const newDateForm = document.getElementById('new-date-form');
+        const cancelNewDateButton = document.getElementById('cancel-new-date');
+        
+        const diaryContent = document.getElementById('diary-content');
+        const couponContent = document.getElementById('coupon-content');
+        const toggleViewButton = document.getElementById('toggle-view-button');
+        const toggleIcon = document.getElementById('toggle-icon');
+        const toggleText = document.getElementById('toggle-text');
+        const showCouponFormButton = document.getElementById('show-coupon-form-button');
+        const newCouponFormContainer = document.getElementById('new-coupon-form-container');
+        const newCouponForm = document.getElementById('new-coupon-form');
+        const couponList = document.getElementById('coupon-list');
+        const couponBgSelection = document.getElementById('coupon-bg-selection');
+        
+        const couponToUseSelect = document.getElementById('coupon-to-use');
+        const couponUsageSection = document.getElementById('coupon-usage-section');
+        const couponDetails = document.getElementById('coupon-details');
+
+        let currentUser = null;
+        let activeTab = 'upcoming';
+        let activeView = 'diary';
+        let currentPage = 0;
+        const PAGE_SIZE = 5;
+
+        const formatDate = (dateString) => {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' }) + ' เวลา ' + date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+        };
+        
+        const getStatusBadge = (status) => {
+            switch(status) {
+                case 'accepted': return '<span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-1 rounded-full">ตอบรับแล้ว</span>';
+                case 'declined': return '<span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-1 rounded-full">ปฏิเสธ</span>';
+                default: return '<span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-1 rounded-full">รอการตอบรับ</span>';
+            }
+        };
+
+        const getResponseNoteHTML = (date) => {
+            if (!date.response_note) return '';
+            const colorClass = date.status === 'accepted' ? 'text-green-800 bg-green-500/10' : 'text-red-800 bg-red-500/10';
+            const label = date.status === 'accepted' ? 'ข้อความตอบกลับ' : 'เหตุผล';
+            return `<p class="mt-2 text-sm ${colorClass} p-3 rounded-lg">${label}: ${date.response_note}</p>`;
+        };
+        
+        const renderTabs = () => {
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('bg-white', 'text-rose-600', 'shadow-lg');
+                button.classList.add('text-gray-700', 'hover:bg-white/70', 'bg-white/40');
+            });
+            const currentTabButton = document.getElementById(`tab-${activeTab}`);
+            currentTabButton.classList.add('bg-white', 'text-rose-600', 'shadow-lg');
+            currentTabButton.classList.remove('text-gray-700', 'hover:bg-white/70', 'bg-white/40');
+        };
+
+        const updateTabCounts = async () => {
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            try {
+                const [p, u, pa] = await Promise.all([
+                    db.from('sweet_dates').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+                    db.from('sweet_dates').select('id', { count: 'exact', head: true }).eq('status', 'accepted').gte('event_datetime', now),
+                    db.from('sweet_dates').select('id', { count: 'exact', head: true }).lt('event_datetime', now).in('status', ['accepted', 'declined'])
+                ]);
+                const counts = { pending: p.count || 0, upcoming: u.count || 0, past: pa.count || 0 };
+                for (const key in counts) {
+                    const badge = document.getElementById(`count-${key}`);
+                    if (counts[key] > 0) { badge.textContent = counts[key]; badge.classList.remove('hidden'); }
+                    else { badge.classList.add('hidden'); }
+                }
+            } catch (e) { console.error(e); }
+        };
+
+        const renderPagination = (totalItems) => {
+            const controls = document.getElementById('pagination-controls');
+            if (!totalItems || totalItems <= PAGE_SIZE) { controls.classList.add('hidden'); return; }
+            controls.classList.remove('hidden');
+            const totalPages = Math.ceil(totalItems / PAGE_SIZE);
+            document.getElementById('page-info').textContent = `หน้า ${currentPage + 1} / ${totalPages}`;
+            document.getElementById('prev-button').disabled = (currentPage === 0);
+            document.getElementById('next-button').disabled = (currentPage + 1 >= totalPages);
+        };
+
+        const fetchAndRenderDates = async () => {
+            if (!currentUser) return;
+            datesList.innerHTML = '<p class="text-center text-gray-600 glassmorphism p-10 rounded-2xl">กำลังโหลด... 💖</p>';
+            renderTabs();
+            document.getElementById('pagination-controls').classList.add('hidden');
+            let query = db.from('sweet_dates').select('*', { count: 'exact' });
+            const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            if (activeTab === 'pending') query = query.eq('status', 'pending');
+            else if (activeTab === 'upcoming') query = query.eq('status', 'accepted').gte('event_datetime', now);
+            else if (activeTab === 'past') query = query.lt('event_datetime', now).in('status', ['accepted', 'declined']);
+            
+            const { data, count, error } = await query.order('event_datetime', { ascending: activeTab !== 'past' }).range(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE - 1);
+            if (error) { datesList.innerHTML = `<p class="p-6 text-red-500">Error: ${error.message}</p>`; return; }
+            
+            renderPagination(count || 0);
+            if (!data?.length) { datesList.innerHTML = '<p class="text-center text-gray-500 glassmorphism p-10 rounded-2xl">ไม่มีรายการในหมวดหมู่นี้</p>'; return; }
+            
+            datesList.innerHTML = data.map(date => {
+                const isCreator = date.creator_id === currentUser.id;
+                const isInvitee = date.invitee_id === currentUser.id;
+                let resBtns = isInvitee && date.status === 'pending' ? `<div class="flex space-x-2"><button onclick="handleResponse(${date.id}, true)" class="bg-green-500 text-white px-3 py-1 text-sm rounded-lg shadow">ตอบรับ</button><button onclick="handleResponse(${date.id}, false)" class="bg-red-500 text-white px-3 py-1 text-sm rounded-lg shadow">ปฏิเสธ</button></div>` : '';
+                let actBtns = '';
+                if (isCreator && (activeTab === 'pending' || activeTab === 'upcoming')) actBtns += `<button onclick='handleEdit(${JSON.stringify(date)})' class="p-1.5 rounded-full bg-white/50 hover:text-blue-500"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg></button>`;
+                if (isCreator) actBtns += `<button onclick="deleteDate(${date.id})" class="p-1.5 rounded-full bg-white/50 hover:text-red-500"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>`;
+                let share = isCreator && date.status === 'pending' ? `<div class="mt-4 pt-4 border-t border-rose-100/50"><button onclick="shareInvitation(${date.id}, '${date.title.replace(/'/g, "\\'")}', '${date.creator_name}')" class="w-full flex items-center justify-center space-x-2 bg-rose-100 text-rose-700 font-semibold px-4 py-2 rounded-lg text-sm"><span>แชร์คำเชิญชวน</span></button></div>` : '';
+                const color = date.status === 'accepted' ? 'bg-green-400' : date.status === 'declined' ? 'bg-red-400' : 'bg-yellow-400';
+                
+                return `
+                <div class="glassmorphism rounded-2xl shadow-xl overflow-hidden animate-fade-in relative">
+                    <div class="h-2 ${color}"></div>
+                    <div class="p-6">
+                        <div class="absolute top-4 right-4 flex space-x-2">${actBtns}</div>
+                        <div class="space-y-3">
+                            <div class="flex items-center space-x-2 text-sm text-gray-500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>${formatDate(date.event_datetime)}</span></div>
+                            <h2 class="text-2xl font-bold text-gray-800">${date.title}</h2>
+                            <div class="text-sm text-gray-500">ชวนโดย: ${date.creator_name}</div>
+                            <p class="text-gray-600">${date.description || ''}</p>
+                            ${getResponseNoteHTML(date)}
+                        </div>
+                        <div class="mt-4 flex justify-between items-center"><div>${resBtns}</div><div>${getStatusBadge(date.status)}</div></div>
+                        ${share}
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        window.handleEdit = (date) => {
+            newDateForm.reset();
+            document.getElementById('editing-date-id').value = date.id;
+            document.getElementById('form-title').textContent = 'แก้ไขนัดหมาย';
+            document.getElementById('save-date-button').textContent = 'บันทึกการแก้ไข';
+            document.getElementById('creator-name').value = date.creator_name;
+            document.getElementById('creator-name').disabled = true;
+            document.getElementById('title').value = date.title;
+            document.getElementById('description').value = date.description;
+            document.getElementById('event-datetime').value = new Date(new Date(date.event_datetime).getTime() - (new Date().getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+            couponUsageSection.classList.add('hidden');
+            newDateFormContainer.classList.remove('hidden');
+            showFormButton.classList.add('hidden');
+            window.scrollTo(0, 0);
+        };
+        
+        window.changeTab = (t) => { activeTab = t; currentPage = 0; fetchAndRenderDates(); };
+        window.changePage = (d) => { currentPage += d; fetchAndRenderDates(); };
+
+        window.handleResponse = async (id, ok) => {
+            const note = prompt(ok ? "ส่งข้อความน่ารักๆ ตอบกลับไปสิ:" : "โปรดระบุเหตุผลที่ปฏิเสธ:", ok ? "ได้สิจ๊ะที่ร๊ากกก! 🥰" : "");
+            if (note === null) return;
+            const { error } = await db.from('sweet_dates').update({ status: ok ? 'accepted' : 'declined', response_note: note }).match({ id });
+            if (error) alert(error.message); else { await updateTabCounts(); fetchAndRenderDates(); }
+        };
+
+        window.deleteDate = async (id) => {
+            if (confirm("คุณแน่ใจหรือไม่ที่จะลบนัดหมายนี้?")) {
+                const { error } = await db.from('sweet_dates').delete().match({ id });
+                if (error) alert(error.message); else { await updateTabCounts(); fetchAndRenderDates(); }
+            }
+        };
+
+        // ------------------------------------
+        // Coupon Logic (Updated: Removed Note)
+        // ------------------------------------
+
+        const fetchAvailableCoupons = async (cName) => {
+            const partner = cName === 'Pui' ? 'Noon' : 'Pui';
+            const { data } = await db.from('sweet_coupons').select('id, title, description, creator_name').eq('is_used', false).eq('creator_name', partner);
+            return data || [];
+        };
+        
+        const populateCouponSelect = (coupons) => {
+            couponToUseSelect.innerHTML = '<option value="">-- ไม่ใช้คูปอง --</option>';
+            couponDetails.classList.add('hidden');
+            if (!coupons.length) { couponUsageSection.classList.add('hidden'); return; }
+            couponUsageSection.classList.remove('hidden');
+            coupons.forEach(c => { couponToUseSelect.innerHTML += `<option value="${c.id}" data-desc="${c.description}">${c.title} (จาก ${c.creator_name})</option>`; });
+            couponToUseSelect.onchange = () => {
+                const opt = couponToUseSelect.options[couponToUseSelect.selectedIndex];
+                if (opt.value) { couponDetails.textContent = opt.dataset.desc; couponDetails.classList.remove('hidden'); }
+                else couponDetails.classList.add('hidden');
+            };
+        };
+
+        const showDiaryView = () => {
+            activeView = 'diary';
+            couponContent.classList.add('hidden');
+            diaryContent.classList.remove('hidden');
+            toggleText.textContent = 'สลับไปคูปอง';
+            toggleIcon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"></rect><rect x="14" y="3" width="7" height="5"></rect><rect x="14" y="12" width="7" height="9"></rect><rect x="3" y="16" width="7" height="5"></rect></svg>`;
+            fetchAndRenderDates();
+        };
+
+        const showCouponView = () => {
+            activeView = 'coupon';
+            diaryContent.classList.add('hidden');
+            couponContent.classList.remove('hidden');
+            toggleText.textContent = 'สลับไปนัดหมาย';
+            toggleIcon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+            fetchAndRenderCoupons();
+        };
+
+        const fetchAndRenderCoupons = async () => {
+            couponList.innerHTML = '<p class="p-10 text-center sm:col-span-2">กำลังโหลดคูปอง... 🎁</p>';
+            const { data } = await db.from('sweet_coupons').select('*').order('is_used', { ascending: true }).order('created_at', { ascending: false });
+            if (!data?.length) { couponList.innerHTML = '<p class="p-10 text-center sm:col-span-2">ไม่มีคูปองในคลัง</p>'; return; }
+            const uName = Object.keys(USER_IDS).find(n => USER_IDS[n] === currentUser.id);
+            
+            couponList.innerHTML = data.map(c => {
+                const isUsable = !c.is_used && c.creator_name !== uName;
+                let btn = '';
+                let badge = '';
+                if (c.is_used) { btn = `<p class="text-xs text-center text-gray-500">ใช้งานเมื่อ: ${formatDate(c.used_at)}</p>`; badge = '<span class="bg-gray-200 text-xs px-2 py-1 rounded-full absolute top-3 right-3">ใช้แล้ว</span>'; }
+                else if (isUsable) { btn = `<button onclick="handleCouponUse(${c.id}, '${c.title}')" class="w-full bg-rose-500 text-white py-2 rounded-lg shadow">ใช้คูปองนี้เลย! 💖</button>`; badge = '<span class="bg-green-500 text-white text-xs px-2 py-1 rounded-full absolute top-3 right-3">ใช้ได้</span>'; }
+                else { btn = `<button onclick="deleteCoupon(${c.id})" class="w-full bg-gray-200 text-xs py-2 rounded-lg">ลบคูปอง</button>`; badge = '<span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full absolute top-3 right-3">ของคุณ</span>'; }
+
+                return `
+                <div class="glassmorphism p-6 rounded-2xl shadow-xl relative animate-fade-in">
+                    <div class="${c.background_class} p-6 rounded-xl text-gray-800 shadow-inner min-h-[160px] flex flex-col justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-gray-600 mb-1">Coupon จาก ${c.creator_name}</p>
+                            <h4 class="text-2xl font-extrabold text-white" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.1);">${c.title}</h4>
+                            <p class="text-sm mt-2">${c.description}</p>
+                        </div>
+                    </div>
+                    ${badge}
+                    <div class="mt-4">${btn}</div>
+                </div>`;
+            }).join('');
+        };
+
+        window.handleCouponUse = async (id, title) => {
+            if (confirm(`คุณแน่ใจหรือไม่ที่จะใช้คูปอง "${title}"?`)) {
+                const { error } = await db.from('sweet_coupons').update({ is_used: true, used_at: new Date().toISOString() }).match({ id });
+                if (error) alert(error.message); else fetchAndRenderCoupons();
+            }
+        };
+
+        window.deleteCoupon = async (id) => {
+            if (confirm("คุณแน่ใจหรือไม่ที่จะลบคูปองนี้?")) {
+                const { error } = await db.from('sweet_coupons').delete().match({ id });
+                if (error) alert(error.message); else fetchAndRenderCoupons();
+            }
+        };
+
+        // ------------------------------------
+        // Event Listeners
+        // ------------------------------------
+
+        const showDiaryPage = async () => {
+            const { data } = await db.auth.getUser();
+            currentUser = data.user;
+            if (currentUser) { loginSection.classList.add('hidden'); diarySection.classList.remove('hidden'); await updateTabCounts(); showDiaryView(); changeTab('upcoming'); }
+            else { loginSection.classList.remove('hidden'); diarySection.classList.add('hidden'); }
+        };
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-button');
+            btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ...';
+            const { data, error } = await db.auth.signInWithPassword({ email: document.getElementById('email').value, password: document.getElementById('password').value });
+            if (error) { errorMessage.textContent = error.message; errorMessage.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ'; }
+            else showDiaryPage();
+        });
+        
+        logoutButton.addEventListener('click', async () => { await db.auth.signOut(); location.reload(); });
+        
+        showFormButton.addEventListener('click', async () => {
+            newDateForm.reset();
+            const uName = Object.keys(USER_IDS).find(n => USER_IDS[n] === currentUser.id);
+            const sel = document.getElementById('creator-name');
+            if (uName) { sel.value = uName; sel.disabled = true; populateCouponSelect(await fetchAvailableCoupons(uName)); }
+            newDateFormContainer.classList.remove('hidden');
+            showFormButton.classList.add('hidden');
+        });
+        
+        cancelNewDateButton.addEventListener('click', () => {
+            newDateFormContainer.classList.add('hidden');
+            showFormButton.classList.remove('hidden');
+            couponUsageSection.classList.add('hidden');
+        });
+        
+        newDateForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('save-date-button');
+            btn.disabled = true;
+            const eid = document.getElementById('editing-date-id').value;
+            const cid = couponToUseSelect.value;
+            const cName = document.getElementById('creator-name').value;
+            
+            const payload = {
+                creator_name: cName,
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                event_datetime: document.getElementById('event-datetime').value,
+            };
+
+            if (!eid) {
+                payload.creator_id = currentUser.id;
+                payload.invitee_id = USER_IDS[cName === 'Pui' ? 'Noon' : 'Pui'];
+                if (cid) { 
+                    payload.status = 'accepted'; 
+                    payload.response_note = `ตอบรับอัตโนมัติ (ใช้คูปอง: ${couponToUseSelect.options[couponToUseSelect.selectedIndex].text})`; 
+                } else payload.status = 'pending';
+            }
+
+            const { error } = eid ? await db.from('sweet_dates').update(payload).match({ id: eid }) : await db.from('sweet_dates').insert([payload]);
+            
+            if (!error && cid && !eid) {
+                await db.from('sweet_coupons').update({ is_used: true, used_at: new Date().toISOString() }).match({ id: cid });
+            }
+
+            if (error) alert(error.message); else { 
+                newDateFormContainer.classList.add('hidden'); 
+                showFormButton.classList.remove('hidden'); 
+                await updateTabCounts(); 
+                changeTab(eid ? activeTab : (cid ? 'upcoming' : 'pending'));
+            }
+            btn.disabled = false;
+        });
+
+        toggleViewButton.addEventListener('click', () => activeView === 'diary' ? showCouponView() : showDiaryView());
+
+        showCouponFormButton.addEventListener('click', () => {
+            newCouponForm.reset();
+            const uName = Object.keys(USER_IDS).find(n => USER_IDS[n] === currentUser.id);
+            const sel = document.getElementById('coupon-creator-name');
+            if (uName) { sel.value = uName; sel.disabled = true; }
+            document.getElementById('selected-coupon-bg').value = 'bg-pattern-pink-dot';
+            newCouponFormContainer.classList.remove('hidden');
+            showCouponFormButton.classList.add('hidden');
+        });
+
+        document.getElementById('cancel-new-coupon').addEventListener('click', () => {
+            newCouponFormContainer.classList.add('hidden');
+            showCouponFormButton.classList.remove('hidden');
+        });
+
+        couponBgSelection.addEventListener('click', (e) => {
+            if (e.target.classList.contains('coupon-bg-preview')) {
+                couponBgSelection.querySelectorAll('.coupon-bg-preview').forEach(el => el.classList.remove('selected'));
+                e.target.classList.add('selected');
+                document.getElementById('selected-coupon-bg').value = e.target.dataset.class;
+            }
+        });
+
+        newCouponForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('save-coupon-button');
+            btn.disabled = true;
+            const payload = {
+                creator_name: document.getElementById('coupon-creator-name').value,
+                title: document.getElementById('coupon-title').value,
+                description: document.getElementById('coupon-description').value,
+                background_class: document.getElementById('selected-coupon-bg').value,
+            };
+            const { error } = await db.from('sweet_coupons').insert([payload]);
+            if (error) alert(error.message); else { newCouponFormContainer.classList.add('hidden'); showCouponFormButton.classList.remove('hidden'); fetchAndRenderCoupons(); }
+            btn.disabled = false;
+        });
+
+        const checkSession = async () => {
+            const { data: { session } } = await db.auth.getSession();
+            if (session) showDiaryPage(); else showDiaryPage(); 
+        };
+        checkSession();
+
+        window.shareInvitation = (id, title, creator) => {
+            const url = `${window.location.origin}${window.location.pathname}?date_id=${id}`;
+            const msg = `💖 ${creator} ชวนคุณไปเดท! 💖\n"${title}"\nดูรายละเอียดที่: ${url}`;
+            if (navigator.share) navigator.share({ title: 'Date Invitation', text: msg });
+            else { navigator.clipboard.writeText(msg); alert('คัดลอกลิงก์แล้ว! ส่งให้แฟนได้เลย 💌'); }
+        };
+    </script>
+</body>
+</html>
