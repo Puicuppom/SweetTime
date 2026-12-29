@@ -2,7 +2,7 @@
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const cv = document.getElementById('fx');
 const cx = cv.getContext('2d');
-const COLORS = ['#FFD9E2', '#FFB59C', '#FF7FA0', '#FFE3A3'];
+const COLORS = ['#FFFFFF', '#FF9DBB', '#FFE08A', '#D8C6FF'];
 let W, H, raf = 0, last = 0, drift = [], sparks = [], ambient = true;
 
 function heart(x, y, s, rot, color, alpha) {
@@ -15,7 +15,7 @@ function heart(x, y, s, rot, color, alpha) {
   cx.bezierCurveTo(32, -37, 42, -28, 42, -14); cx.bezierCurveTo(42, 4, 30, 20, 0, 42);
   cx.fill(); cx.restore();
 }
-const spawn = (y) => ({ x: Math.random() * W, y, s: 10 + Math.random() * 26, v: 8 + Math.random() * 16, p: Math.random() * 7, c: COLORS[Math.random() * 4 | 0], a: .12 + Math.random() * .25 });
+const spawn = (y) => ({ x: Math.random() * W, y, s: 10 + Math.random() * 26, v: 8 + Math.random() * 16, p: Math.random() * 7, c: COLORS[Math.random() * 4 | 0], a: .45 + Math.random() * .4 });
 
 function size() {
   const d = Math.min(devicePixelRatio || 1, 2);
@@ -53,7 +53,7 @@ export function burst(el, n = 34) {
   const x = r ? r.left + r.width / 2 : W / 2, y = r ? r.top + r.height / 2 : H / 2;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, v = 140 + Math.random() * 320;
-    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: a, vr: (Math.random() - .5) * 8, s: 10 + Math.random() * 18, c: ['#E0245E', '#FF7FA0', '#FF9B78', '#FFC94D'][i % 4], t: 0, life: 1 + Math.random() * .6 });
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: a, vr: (Math.random() - .5) * 8, s: 10 + Math.random() * 18, c: ['#F0527F', '#FF9DBB', '#FFD766', '#C9B0FF'][i % 4], t: 0, life: 1 + Math.random() * .6 });
   }
   navigator.vibrate?.(18);
   play();
