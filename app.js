@@ -63,21 +63,26 @@ const time = (d) => d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-
 const fullDate = (d) => d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // ---------- หน้าล็อก ----------
+// scan = สแกนเพื่อเข้า, password = ตั้งค่าเครื่องครั้งแรก, setup = ใส่รหัสผ่านถูกแล้ว ต้องผูกลายนิ้วมือก่อนจึงเข้าได้
+let lockMode = 'password';
 function showLock(mode, hint) {
+  lockMode = mode;
   const l = $('lock');
   l.hidden = false; l.classList.remove('leave');
   $('scan-btn').classList.remove('open', 'busy');
   $('app').hidden = true;
-  $('lock-scan').hidden = mode !== 'scan';
-  $('login-form').hidden = mode === 'scan';
-  $('use-scan').hidden = !canScan();
-  if (mode === 'scan') $('scan-hint').textContent = hint || 'แตะหัวใจ แล้วสแกนลายนิ้วมือ';
-  else $('login-error').textContent = hint || '';
+  $('lock-scan').hidden = mode === 'password';
+  $('login-form').hidden = mode !== 'password';
+  $('scan-hint').textContent = hint || (mode === 'setup' ? 'แตะหัวใจ เพื่อผูกลายนิ้วมือกับเครื่องนี้' : 'แตะหัวใจ แล้วสแกนลายนิ้วมือ');
+  $('login-error').textContent = mode === 'password' && hint || '';
   setAmbient(true);
 }
 const canScan = () => !!vault.config() && vault.has(SESSION);
 
+let draft = null;      // ฟอร์มที่พิมพ์ค้างไว้ เปิดกลับให้หลังสแกน
 function lock() {
+  const open = document.querySelector('#date-sheet[open], #coupon-sheet[open]');
+  draft = me && open ? { owner: me.owner, sheet: open.id } : null;
   locked = true; me = null; loaded = false; mem.clear(); vault.close();
   db.auth.stopAutoRefresh();
   dates = []; coupons = [];
@@ -87,11 +92,12 @@ function lock() {
   showLock(canScan() ? 'scan' : 'password');
 }
 
-let scanning = false;
+let scanning = false, joining = null;   // joining = ผู้ที่ใส่รหัสผ่านแล้วแต่ยังไม่ได้ผูกลายนิ้วมือ
 $('scan-btn').onclick = async () => {
   if (scanning) return;
   scanning = true; $('scan-btn').classList.add('busy');
   try {
+    if (lockMode === 'setup') { await setup(); return; }
     await vault.unlock();
     const raw = await vault.get(SESSION);
     const s = JSON.parse(raw);
@@ -101,14 +107,16 @@ $('scan-btn').onclick = async () => {
     await enter(s.user, owner);
   } catch (e) {
     console.warn(e.name, e.message);
-    vault.close(); mem.clear(); locked = true;
-    $('scan-hint').textContent = e.name === 'NotAllowedError'
-      ? 'ยังไม่ได้สแกน แตะหัวใจเพื่อลองอีกครั้ง'
-      : 'เปิดด้วยลายนิ้วมือไม่ได้ ใช้รหัสผ่านแทนได้เลย';
+    vault.close();
+    if (e.name === 'NotAllowedError') $('scan-hint').textContent = 'ยังไม่ได้สแกน แตะหัวใจเพื่อลองอีกครั้ง';
+    else if (lockMode === 'setup') $('scan-hint').textContent = 'ผูกลายนิ้วมือไม่สำเร็จ แตะหัวใจเพื่อลองอีกครั้ง';
+    else {
+      // กุญแจในเครื่องเสียหายจนเปิดไม่ได้แล้ว: ล้างแล้วตั้งค่าเครื่องใหม่
+      locked = true; mem.clear(); await vault.forget();
+      showLock('password', 'ข้อมูลในเครื่องเปิดไม่ได้ เข้าสู่ระบบเพื่อตั้งค่าใหม่');
+    }
   } finally { scanning = false; $('scan-btn').classList.remove('busy'); }
 };
-$('use-password').onclick = () => { showLock('password'); $('email').focus(); };
-$('use-scan').onclick = () => showLock('scan');
 $('show-pw').onclick = () => {
   const on = $('password').type === 'password';
   $('password').type = on ? 'text' : 'password';
@@ -130,6 +138,7 @@ $('login-form').onsubmit = async (e) => {
   if (wait > 0) { err.textContent = `ใส่ผิดหลายครั้ง รออีก ${wait} วินาที`; return; }
   err.textContent = ''; btn.disabled = true;
   try {
+    if (!await vault.supported()) { err.textContent = 'เครื่องนี้ยังไม่ได้ตั้งลายนิ้วมือ หรือเบราว์เซอร์ไม่รองรับ ตั้งค่าในเครื่องก่อนแล้วลองใหม่'; return; }
     const email = $('email').value.trim().toLowerCase();
     const owner = await vault.sha256(email);
     if (!MEMBERS[owner]) { failed(); err.textContent = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'; return; }
@@ -144,14 +153,14 @@ $('login-form').onsubmit = async (e) => {
     }
     localStorage.removeItem(TRY);
     $('password').value = ''; $('password').type = 'password'; $('show-pw').setAttribute('aria-pressed', false);
-    await enter(data.user, owner);
-    if (!vault.isOpen() && await vault.supported()) { $('enroll-error').textContent = ''; $('enroll-sheet').showModal(); }
+    joining = { user: data.user, owner };
+    showLock('setup');
   } finally { btn.disabled = false; }
 };
 
 async function enter(user, owner) {
   const nick = MEMBERS[owner];
-  me = { id: user.id, owner, nick, partner: nick === 'Pui' ? 'Noon' : 'Pui' };
+  me = { id: user.id, email: user.email, owner, nick, partner: nick === 'Pui' ? 'Noon' : 'Pui' };
   const cached = await vault.get('data').catch(() => null);
   if (cached) { ({ dates, coupons } = cached); loaded = true; }
   $('hello').textContent = `สวัสดี ${nick}`;
@@ -167,47 +176,32 @@ async function enter(user, owner) {
   setTimeout(() => { if (me) l.hidden = true; }, 850);
   db.auth.startAutoRefresh();
   load();
+  if (draft?.owner === owner) $(draft.sheet).showModal();
+  draft = null;
 }
 
-// ---------- ลายนิ้วมือ ----------
-async function enroll() {
-  await vault.enroll(me.owner, me.nick);
+// ---------- ผูกลายนิ้วมือ (บังคับ) ----------
+async function setup() {
+  const { user, owner } = joining;
+  try { await vault.enroll(owner, MEMBERS[owner]); }
+  catch (e) {
+    // passkey เดิมอาจถูกลบจากเครื่องแล้ว: ครั้งถัดไปจะสร้างใหม่
+    if (vault.config()) await vault.forget();
+    throw e;
+  }
   await vault.put(SESSION, mem.get(SESSION));
-  if (loaded) await vault.put('data', { dates, coupons });
   navigator.storage?.persist?.();
+  joining = null;
+  await enter(user, owner);
 }
-$('enroll-btn').onclick = async (e) => {
-  e.target.disabled = true; $('enroll-error').textContent = '';
-  try { await enroll(); $('enroll-sheet').close(); burst(); toast('เปิดใช้ลายนิ้วมือแล้ว'); }
-  catch (x) {
-    console.warn(x);
-    $('enroll-error').textContent = x.name === 'NotAllowedError' ? 'ยังไม่ได้ยืนยัน แตะปุ่มเพื่อลองอีกครั้ง' : 'เครื่องนี้เปิดใช้ไม่สำเร็จ ลองอีกครั้งหรือใช้รหัสผ่านไปก่อน';
-    // passkey เดิมถูกลบจากเครื่องแล้ว: ครั้งถัดไปจะสร้างใหม่
-    if (vault.config() && !vault.isOpen()) await vault.forget();
-  } finally { e.target.disabled = false; }
-};
-async function renderBio() {
-  const on = vault.isOpen(), ok = on || await vault.supported();
-  $('bio-state').textContent = on ? 'เปิดอยู่ ต้องสแกนทุกครั้งที่เข้าแอป' : ok ? 'ปิดอยู่ ต้องใส่รหัสผ่านทุกครั้ง' : 'เครื่องหรือเบราว์เซอร์นี้ไม่รองรับ';
-  $('bio-toggle').hidden = !ok;
-  $('bio-toggle').textContent = on ? 'เลิกใช้' : 'เปิดใช้';
-}
-$('bio-toggle').onclick = async () => {
-  if (vault.isOpen()) { await vault.forget(); toast('ปิดลายนิ้วมือแล้ว'); renderBio(); }
-  else { $('settings-sheet').close(); $('enroll-error').textContent = ''; $('enroll-sheet').showModal(); }
-};
 
-// ---------- ล็อกเมื่อออกจากแอป ----------
-const DELAY = 'sweettimes.delay';
-const delay = () => Number(localStorage.getItem(DELAY) ?? 60);
-let hiddenAt = 0;
+// ---------- ออกจากแอปแล้วกลับมา ต้องสแกนใหม่ทุกครั้ง ----------
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); if (me) $('cover').hidden = false; return; }
-  if (me && !scanning && !$('enroll-btn').disabled && Date.now() - hiddenAt >= delay() * 1000) lock();
-  else if (me) load();
+  if (document.hidden) { if (me) $('cover').hidden = false; return; }
+  if (me) lock();
   $('cover').hidden = true;
 });
-addEventListener('pageshow', (e) => { if (e.persisted && me && Date.now() - hiddenAt >= delay() * 1000) lock(); });
+addEventListener('pageshow', (e) => { if (e.persisted && me) lock(); });
 
 // ---------- ข้อมูล ----------
 let loading = null;
@@ -218,7 +212,8 @@ function load() {
     if (me !== who || !me) return;
     if (!session) {
       if (!navigator.onLine || error?.name === 'AuthRetryableFetchError') return offline();
-      vault.drop(SESSION); lock();
+      const { email } = me;
+      vault.drop(SESSION); lock(); $('email').value = email;
       $('login-error').textContent = 'หมดเวลาการเข้าสู่ระบบ ใส่รหัสผ่านอีกครั้ง';
       return;
     }
@@ -394,8 +389,7 @@ $('add').onclick = () => { if (view === 'dates') openDate(); else { $('coupon-fo
 document.querySelectorAll('dialog').forEach((d) => {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 });
-$('open-settings').onclick = () => { $('delay').value = String(delay()); renderBio(); $('settings-sheet').showModal(); };
-$('delay').onchange = (e) => localStorage.setItem(DELAY, e.target.value);
+$('open-settings').onclick = () => $('settings-sheet').showModal();
 $('lock-now').onclick = lock;
 $('logout').onclick = async () => {
   await db.auth.signOut({ scope: 'local' }).catch(() => {});
