@@ -1,335 +1,136 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sweet Times 💖</title>
-   <link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://fmbympgecspgqtnazrbm.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Sweet Times</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#5B1A4A">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="pink">
-<meta name="apple-mobile-web-app-title" content="SweetTimes">
-<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3670/3670224.png">
-
-<script>
-  // ลงทะเบียน Service Worker เพื่อให้ติดตั้งได้
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('service-worker.js')
-        .then(reg => console.log('Service Worker registered'))
-        .catch(err => console.log('Service Worker error', err));
-    });
-  }
-</script>
-    <meta name="theme-color" content="#f43f5e">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Itim&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-    <style>
-        body { font-family: 'Itim', cursive; overflow-x: hidden; }
-        .glassmorphism { background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.3); }
-        
-        /* ลายหัวใจ MINDY */
-        .bg-mindy-heart {
-            background-color: #ff4d6d;
-            background-image: 
-                radial-gradient(circle at center, #fb7185 10%, transparent 11%), 
-                radial-gradient(circle at center, #f43f5e 25%, transparent 26%),
-                radial-gradient(circle at center, #e11d48 40%, transparent 41%),
-                radial-gradient(circle at center, #be123c 55%, transparent 56%);
-            background-size: 100% 100%;
-        }
-
-        /* ระบบการ์ดพลิก 3D */
-        .flip-card { perspective: 1000px; width: 100%; height: 200px; cursor: pointer; margin-bottom: 10px; }
-        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
-        .flip-card:hover .flip-card-inner { transform: rotateY(180deg); }
-        .flip-card-front, .flip-card-back { 
-            position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; 
-            backface-visibility: hidden; border-radius: 24px; border: 3px solid #fff; 
-            box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; padding: 20px; 
-        }
-        .flip-card-front { justify-content: center; align-items: center; z-index: 2; }
-        .flip-card-back { background: linear-gradient(135deg, #1f2937 0%, #111827 100%); color: white; transform: rotateY(180deg); justify-content: space-between; z-index: 1; }
-
-        .glossy-shine::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent); transform: rotate(45deg); animation: shine-loop 5s infinite; }
-        @keyframes shine-loop { 0% { transform: translateX(-150%) rotate(45deg); } 20%, 100% { transform: translateX(150%) rotate(45deg); } }
-        .text-neon { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.8), 0 2px 5px rgba(0,0,0,0.3); font-weight: 900; }
-        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
-        select:disabled { background-color: #f3f4f6 !important; cursor: not-allowed; }
-    </style>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sweet Times">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/mali-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
 </head>
-<body class="text-gray-800 bg-gradient-to-br from-rose-100 via-pink-100 to-orange-100 min-h-screen">
+<body>
+<svg width="0" height="0" class="sprite" aria-hidden="true"><symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14.5 6.5v11" stroke-dasharray="2 2.4"/></g></symbol><symbol id="i-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g></symbol><symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></symbol><symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.500 7M10.200 11v5M13.800 11v5"/></g></symbol><symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.8"/></g></symbol><symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.500" width="14" height="10" rx="3"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></g></symbol><symbol id="i-close" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></g></symbol><symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.500l4.500 4.500L19 7.500"/></g></symbol><symbol id="i-print" viewBox="0 0 100 97"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path class="r" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" pathLength="100" stroke-dasharray="70 9 12 9" transform="translate(0.00 0.00) scale(1)" stroke-width="4.40"/><path class="r" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" pathLength="100" stroke-dasharray="12 12 64 12" transform="translate(13.00 14.56) scale(0.74)" stroke-width="5.95"/><path class="r" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" pathLength="100" stroke-dasharray="76 24" transform="translate(26.00 29.12) scale(0.48)" stroke-width="9.17"/></g><path class="core" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" fill="currentColor" transform="translate(38.00 42.56) scale(0.24)"/></symbol></svg>
+<canvas id="fx" aria-hidden="true"></canvas>
 
-    <!-- Login Section -->
-    <div id="login-section" class="min-h-screen flex items-center justify-center p-4">
-        <div class="glassmorphism p-8 rounded-3xl shadow-2xl w-full max-w-sm text-center">
-            <h1 class="text-4xl font-bold text-rose-500 mb-2">Sweet Times</h1>
-            <p class="text-gray-500 mb-6 font-bold tracking-widest">💖 PUI & NOON 💖</p>
-            <form id="login-form" class="space-y-4 text-left">
-                <div><label class="block text-sm font-bold text-gray-600 mb-1">อีเมล</label><input id="email" type="email" class="w-full px-4 py-2 bg-white/60 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-rose-400 focus:outline-none" required /></div>
-                <div><label class="block text-sm font-bold text-gray-600 mb-1">รหัสผ่าน</label><input id="password" type="password" class="w-full px-4 py-2 bg-white/60 border-2 border-transparent rounded-xl focus:ring-2 focus:ring-rose-400 focus:outline-none" required /></div>
-                <button type="submit" class="w-full bg-gradient-to-r from-rose-500 to-pink-500 text-white py-3 rounded-xl shadow-lg hover:brightness-110 font-bold transition-all">เข้าสู่ระบบ</button>
-            </form>
-        </div>
+<main id="lock" class="lock">
+  <div class="brand"><h1>Sweet Times</h1><p>Pui กับ Noon</p></div>
+
+  <div id="lock-scan" class="scan" hidden>
+    <button id="scan-btn" class="print" type="button" aria-label="สแกนลายนิ้วมือเพื่อเข้าแอป">
+      <svg viewBox="0 0 100 97" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path class="r" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" pathLength="100" stroke-dasharray="70 9 12 9" transform="translate(0.00 0.00) scale(1)" stroke-width="4.40"/><path class="r" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" pathLength="100" stroke-dasharray="12 12 64 12" transform="translate(13.00 14.56) scale(0.74)" stroke-width="5.95"/><path class="r" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" pathLength="100" stroke-dasharray="76 24" transform="translate(26.00 29.12) scale(0.48)" stroke-width="9.17"/></g><path class="core" d="M50 88C20 66 8 50 8 32C8 18 18 9 30 9C39 9 46 14 50 22C54 14 61 9 70 9C82 9 92 18 92 32C92 50 80 66 50 88Z" fill="currentColor" transform="translate(38.00 42.56) scale(0.24)"/></svg>
+    </button>
+    <p id="scan-hint" class="hint" role="status">แตะหัวใจ แล้วสแกนลายนิ้วมือ</p>
+    <button id="use-password" class="link" type="button">ใช้รหัสผ่านแทน</button>
+  </div>
+
+  <form id="login-form" class="login" hidden>
+    <label for="email">อีเมล</label>
+    <input id="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="password">รหัสผ่าน</label>
+    <div class="pw">
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button id="show-pw" type="button" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></button>
     </div>
+    <p id="login-error" class="err" role="alert"></p>
+    <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+    <button id="use-scan" class="link" type="button" hidden>กลับไปใช้ลายนิ้วมือ</button>
+  </form>
+</main>
 
-    <!-- Main Section -->
-    <div id="main-section" class="hidden min-h-screen p-4 sm:p-8 max-w-3xl mx-auto">
-        <header class="flex justify-between items-center mb-8 p-5 rounded-3xl glassmorphism shadow-xl">
-            <div><h1 class="text-2xl font-bold text-rose-600 leading-none">Sweet Times</h1><p id="user-greeting" class="text-[10px] text-gray-400 font-bold mt-1 uppercase">สวัสดีจ้า</p></div>
-            <div class="flex space-x-2">
-                <button id="toggle-view-button" class="bg-rose-500 text-white text-[10px] font-bold px-4 py-2 rounded-full shadow-md transition-all active:scale-95">สลับไปคูปอง</button>
-                <button id="logout-button" class="bg-gray-200 text-gray-600 text-[10px] font-bold px-4 py-2 rounded-full">ออก</button>
-            </div>
-        </header>
-
-        <!-- Diary Content -->
-        <div id="diary-content" class="animate-fade-in">
-            <button id="show-form-button" class="w-full bg-white text-rose-500 py-4 rounded-2xl text-lg font-bold shadow-lg mb-6 border-2 border-rose-100">สร้างนัดหมายใหม่ 📅</button>
-            
-            <div id="new-date-form-container" class="glassmorphism p-6 rounded-3xl shadow-xl mb-8 hidden">
-                <form id="new-date-form" class="space-y-4">
-                    <div id="coupon-usage-section" class="hidden border-b border-rose-100 pb-4">
-                        <label class="block text-xs font-bold text-rose-500 mb-1">ใช้คูปองจากแฟน? (จะตอบรับอัตโนมัติ)</label>
-                        <select id="coupon-to-use" class="w-full px-4 py-2 bg-white/80 border-2 border-transparent rounded-xl focus:outline-none text-sm"></select>
-                    </div>
-                    <div><label class="block text-xs font-bold text-gray-500 mb-1">คุณคือใคร?</label><select id="creator-name" class="w-full px-4 py-2 bg-white/80 border-2 border-transparent rounded-xl focus:outline-none" required><option value="Pui">Pui</option><option value="Noon">Noon</option></select></div>
-                    <div><label class="block text-xs font-bold text-gray-500 mb-1">หัวข้อนัดหมาย</label><input id="title" type="text" placeholder="ไปกินข้าว/ดูหนัง..." class="w-full px-4 py-2 bg-white/80 border-2 border-transparent rounded-xl focus:outline-none" required /></div>
-                    <div><label class="block text-xs font-bold text-gray-500 mb-1">วันและเวลา</label><input id="event-datetime" type="datetime-local" class="w-full px-4 py-2 bg-white/80 border-2 border-transparent rounded-xl focus:outline-none" required /></div>
-                    <div class="flex justify-end space-x-3"><button type="button" id="cancel-new-date" class="text-gray-400 text-xs font-bold">ยกเลิก</button><button type="submit" class="bg-rose-500 text-white px-8 py-2 rounded-xl font-bold shadow-md">ส่งคำเชิญ</button></div>
-                </form>
-            </div>
-
-            <nav class="flex space-x-2 mb-6 p-1 bg-white/40 rounded-2xl">
-                <button onclick="changeTab('pending')" id="tab-pending" class="flex-1 py-2 text-[10px] font-bold rounded-xl transition-all flex items-center justify-center">
-                    รอตอบ <span id="count-pending" class="ml-1.5 bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded-full text-[9px]">0</span>
-                </button>
-                <button onclick="changeTab('upcoming')" id="tab-upcoming" class="flex-1 py-2 text-[10px] font-bold rounded-xl transition-all flex items-center justify-center">
-                    เร็วๆ นี้ <span id="count-upcoming" class="ml-1.5 bg-green-100 text-green-600 px-1.5 py-0.5 rounded-full text-[9px]">0</span>
-                </button>
-                <button onclick="changeTab('past')" id="tab-past" class="flex-1 py-2 text-[10px] font-bold rounded-xl transition-all flex items-center justify-center">
-                    ความทรงจำ <span id="count-past" class="ml-1.5 bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-full text-[9px]">0</span>
-                </button>
-            </nav>
-            
-            <div id="dates-list" class="space-y-4"></div>
-        </div>
-
-        <!-- Coupon Content -->
-        <div id="coupon-content" class="hidden animate-fade-in">
-            <button id="show-coupon-form-button" class="w-full bg-indigo-500 text-white py-4 rounded-2xl text-lg font-bold shadow-lg mb-8">สร้างคูปองใหม่ 🎫</button>
-            
-            <div id="new-coupon-form-container" class="glassmorphism p-6 rounded-3xl shadow-xl mb-8 hidden">
-                <form id="new-coupon-form" class="space-y-4">
-                    <div><label class="block text-xs font-bold text-gray-500 mb-1">จากใคร?</label><select id="coupon-creator-name" class="w-full px-4 py-2 bg-white/80 border-2 border-transparent rounded-xl focus:outline-none" required><option value="Pui">Pui</option><option value="Noon">Noon</option></select></div>
-                    <div><label class="block text-xs font-bold text-gray-500 mb-1">ชื่อคูปอง</label><input id="coupon-title" type="text" placeholder="คูปองนี้ใช้ทำอะไร..." class="w-full px-4 py-2 bg-white/80 border-2 border-transparent rounded-xl focus:outline-none" required /></div>
-                    <div><label class="block text-xs font-bold text-gray-500 mb-1">รายละเอียด</label><textarea id="coupon-description" rows="2" class="w-full px-4 py-2 bg-white/80 border-2 border-transparent rounded-xl focus:outline-none" required></textarea></div>
-                    <div class="flex justify-end space-x-3"><button type="button" id="cancel-new-coupon" class="text-gray-400 text-xs font-bold">ยกเลิก</button><button type="submit" class="bg-indigo-500 text-white px-8 py-2 rounded-xl font-bold shadow-md">สร้างคูปอง</button></div>
-                </form>
-            </div>
-
-            <div class="mb-10">
-                <h3 class="text-rose-600 font-bold mb-4 flex items-center text-sm"><span class="bg-rose-500 w-1.5 h-4 rounded-full mr-2"></span> คูปองที่ได้รับจากแฟน</h3>
-                <div id="partner-coupon-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
-            </div>
-
-            <div class="mb-10">
-                <h3 class="text-indigo-600 font-bold mb-4 flex items-center text-sm"><span class="bg-indigo-500 w-1.5 h-4 rounded-full mr-2"></span> คูปองที่คุณสร้างให้แฟน</h3>
-                <div id="my-coupon-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
-            </div>
-        </div>
+<div id="app" hidden>
+  <header class="sky">
+    <div class="bar">
+      <p id="hello"></p>
+      <button id="open-settings" class="round" type="button" aria-label="ตั้งค่า"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
     </div>
+    <div id="next" class="next"></div>
+  </header>
 
-    <script>
-        const SUPABASE_URL = 'https://fmbympgecspgqtnazrbm.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtYnltcGdlY3NwZ3F0bmF6cmJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTA3NDkwOTksImV4cCI6MjA2NjMyNTA5OX0.rqOrNDNRTF7WnDS6utTTKfFoNZKPiMZV_ttqYzYCaJs';
-        const USER_IDS = { Pui: '6c2d9e89-f6dc-4ce1-abb5-ff3747e5066a', Noon: '74527e79-eb4d-4541-9aad-956dd72bb601' };
-        
-        const { createClient } = supabase;
-        const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  <main>
+    <section id="view-dates" aria-label="นัดหมาย">
+      <div class="tabs" role="group" aria-label="เลือกประเภทนัดหมาย">
+        <button type="button" data-tab="upcoming">เร็วๆ นี้ <b></b></button>
+        <button type="button" data-tab="pending">รอตอบ <b></b></button>
+        <button type="button" data-tab="past">ความทรงจำ <b></b></button>
+      </div>
+      <div id="dates" class="list"></div>
+    </section>
+    <section id="view-coupons" aria-label="คูปอง" hidden>
+      <h2 id="h-partner"></h2>
+      <div id="partner-coupons" class="list"></div>
+      <h2 id="h-mine"></h2>
+      <div id="my-coupons" class="list"></div>
+    </section>
+  </main>
 
-        let currentUser = null;
-        let userNickname = "";
-        let activeTab = 'upcoming';
-        let activeView = 'diary';
+  <nav class="dock" aria-label="เมนูหลัก">
+    <button type="button" data-view="dates"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>นัดหมาย</span></button>
+    <button type="button" id="add" aria-label="สร้างนัดหมาย"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    <button type="button" data-view="coupons"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg><span>คูปอง</span></button>
+  </nav>
+</div>
 
-        const formatDate = (ds) => { if (!ds) return ''; const d = new Date(ds); return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); };
+<dialog id="date-sheet" aria-labelledby="date-h"><form id="date-form">
+  <h2 id="date-h">ชวนไปเดต</h2>
+  <label for="title">ไปทำอะไรกัน</label>
+  <input id="title" maxlength="120" placeholder="เช่น กินข้าว ดูหนัง" required>
+  <label for="when">วันและเวลา</label>
+  <input id="when" type="datetime-local" required>
+  <div id="coupon-pick" hidden>
+    <label for="coupon">ใช้คูปองด้วยไหม</label>
+    <select id="coupon"></select>
+    <p class="note">ใช้คูปองแล้ว นัดนี้จะตอบรับให้ทันที</p>
+  </div>
+  <div class="row"><button type="button" class="btn quiet" data-close>ยกเลิก</button><button class="btn primary" type="submit">ส่งคำชวน</button></div>
+</form></dialog>
 
-        const checkSession = async () => {
-            const { data: { session } } = await db.auth.getSession();
-            if (session) { 
-                currentUser = session.user;
-                userNickname = Object.keys(USER_IDS).find(k => USER_IDS[k] === currentUser.id) || "";
-                document.getElementById('user-greeting').innerText = `สวัสดีคุณ ${userNickname} 💖`;
-                document.getElementById('login-section').classList.add('hidden'); 
-                document.getElementById('main-section').classList.remove('hidden'); 
-                updateTabCounts();
-                fetchDates(); 
-            }
-        };
+<dialog id="coupon-sheet" aria-labelledby="coupon-h"><form id="coupon-form">
+  <h2 id="coupon-h">สร้างคูปอง</h2>
+  <label for="c-title">ชื่อคูปอง</label>
+  <input id="c-title" maxlength="60" placeholder="เช่น นวดหลัง 30 นาที" required>
+  <label for="c-desc">รายละเอียด</label>
+  <textarea id="c-desc" rows="3" maxlength="240" required></textarea>
+  <div class="row"><button type="button" class="btn quiet" data-close>ยกเลิก</button><button class="btn primary" type="submit">สร้างคูปอง</button></div>
+</form></dialog>
 
-        // --- TAB COUNTS ---
-        const updateTabCounts = async () => {
-            const now = new Date().toISOString();
-            try {
-                const [p, u, pa] = await Promise.all([
-                    db.from('sweet_dates').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
-                    db.from('sweet_dates').select('*', { count: 'exact', head: true }).eq('status', 'accepted').gte('event_datetime', now),
-                    db.from('sweet_dates').select('*', { count: 'exact', head: true }).lt('event_datetime', now)
-                ]);
-                document.getElementById('count-pending').textContent = p.count || 0;
-                document.getElementById('count-upcoming').textContent = u.count || 0;
-                document.getElementById('count-past').textContent = pa.count || 0;
-            } catch (e) { console.error(e); }
-        };
+<dialog id="enroll-sheet" aria-labelledby="enroll-h"><div class="center">
+  <svg class="mini-print" aria-hidden="true"><use href="#i-print"/></svg>
+  <h2 id="enroll-h">เปิดใช้ลายนิ้วมือ</h2>
+  <p>ครั้งหน้าแตะนิ้วก็เข้าได้เลย ถ้าไม่เปิด จะต้องใส่รหัสผ่านทุกครั้งที่เปิดแอป</p>
+  <p id="enroll-error" class="err" role="alert"></p>
+  <button id="enroll-btn" type="button" class="btn primary">เปิดใช้ลายนิ้วมือ</button>
+  <button type="button" class="link" data-close>ไว้ทีหลัง</button>
+</div></dialog>
 
-        // --- DIARY LOGIC ---
-        const fetchDates = async () => {
-            document.querySelectorAll('nav button').forEach(b => b.classList.remove('bg-white', 'text-rose-500', 'shadow-md'));
-            document.getElementById(`tab-${activeTab}`).classList.add('bg-white', 'text-rose-500', 'shadow-md');
-            
-            const now = new Date().toISOString();
-            let query = db.from('sweet_dates').select('*');
-            if (activeTab === 'pending') query = query.eq('status', 'pending');
-            else if (activeTab === 'upcoming') query = query.eq('status', 'accepted').gte('event_datetime', now);
-            else query = query.lt('event_datetime', now);
-            
-            const { data } = await query.order('event_datetime', { ascending: activeTab !== 'past' });
-            const list = document.getElementById('dates-list');
-            
-            list.innerHTML = data?.length ? data.map(d => {
-                const isInvitee = d.invitee_id === currentUser.id;
-                let btn = isInvitee && d.status === 'pending' ? `<button onclick="handleResp(${d.id},'accepted')" class="bg-green-500 text-white px-4 py-1 rounded-lg text-[10px] font-bold shadow-md transition-all active:scale-90">ตอบรับ</button>` : '';
-                return `<div class="glassmorphism p-4 rounded-3xl shadow-sm border-l-4 ${d.status === 'accepted' ? 'border-green-500' : 'border-rose-400'} animate-fade-in">
-                    <div class="flex justify-between items-start"><div><p class="text-[9px] text-gray-400 font-bold">${formatDate(d.event_datetime)}</p><h4 class="font-bold text-gray-800 leading-tight">${d.title}</h4><p class="text-[10px] text-rose-400 font-bold mt-0.5">โดย: ${d.creator_name}</p></div><span class="text-[8px] font-bold uppercase ${d.status === 'accepted' ? 'text-green-500' : 'text-rose-500'} bg-white/50 px-2 py-0.5 rounded-full">${d.status}</span></div>
-                    <div class="mt-3 flex justify-between items-center">${btn}<button onclick="delItem('sweet_dates',${d.id},'fetchDates')" class="text-gray-300 hover:text-red-400 transition-colors"><svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/></svg></button></div>
-                </div>`;
-            }).join('') : '<p class="p-10 text-center text-gray-400 text-xs italic">ไม่มีข้อมูลจ้า 💌</p>';
-        };
+<dialog id="settings-sheet" aria-labelledby="set-h"><div>
+  <h2 id="set-h">ตั้งค่า</h2>
+  <div class="set"><div><strong>ลายนิ้วมือ</strong><p id="bio-state" class="note"></p></div><button id="bio-toggle" type="button" class="btn small"></button></div>
+  <div class="set"><label for="delay">ล็อกหลังออกจากแอป</label>
+    <select id="delay"><option value="0">ทันที</option><option value="60">1 นาที</option><option value="300">5 นาที</option></select></div>
+  <div class="set" id="install-row" hidden><div><strong>ติดตั้งลงเครื่อง</strong><p id="install-note" class="note"></p></div><button id="install" type="button" class="btn small">ติดตั้ง</button></div>
+  <div class="row"><button id="lock-now" type="button" class="btn quiet"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>ล็อกตอนนี้</button><button id="logout" type="button" class="btn quiet">ออกจากระบบ</button></div>
+  <button type="button" class="link" data-close>เสร็จแล้ว</button>
+</div></dialog>
 
-        // --- COUPON LOGIC ---
-        const fetchCoupons = async () => {
-            const { data } = await db.from('sweet_coupons').select('*').order('is_used', { ascending: true }).order('created_at', { ascending: false });
-            const partnerList = document.getElementById('partner-coupon-list');
-            const myList = document.getElementById('my-coupon-list');
-            
-            const renderCard = (c) => {
-                const statusText = c.is_used ? "ใช้แล้ว" : "พร้อมใช้";
-                const statusColor = c.is_used ? "bg-gray-500/80" : "bg-green-500";
-                return `
-                <div class="flip-card animate-fade-in">
-                    <div class="flip-card-inner">
-                        <div class="flip-card-front bg-mindy-heart glossy-shine">
-                            <div class="relative z-10 text-white flex flex-col items-center">
-                                <div class="${statusColor} text-[10px] font-black px-4 py-1 rounded-full mb-3 shadow-lg border border-white/30 tracking-widest uppercase">${statusText}</div>
-                                <h4 class="text-2xl font-black text-neon text-center px-4 leading-tight drop-shadow-md">${c.title}</h4>
-                                <p class="text-[8px] mt-2 opacity-50 uppercase font-bold tracking-widest italic">แตะเพื่อดูรายละเอียด</p>
-                            </div>
-                        </div>
-                        <div class="flip-card-back">
-                            <div class="text-left w-full h-full flex flex-col justify-between">
-                                <div><p class="text-[10px] font-bold text-rose-400 uppercase tracking-widest mb-2 border-b border-white/10 pb-1">รายละเอียดคูปอง</p>
-                                <p class="text-xs font-medium leading-relaxed text-white/90">${c.description}</p></div>
-                                <div class="pt-2 flex justify-between items-end border-t border-white/10">
-                                    <p class="text-[9px] opacity-50 italic uppercase font-bold tracking-tight">By: ${c.creator_name}</p>
-                                    <button onclick="delItem('sweet_coupons',${c.id},'fetchCoupons')" class="text-white/20 text-[9px] hover:text-red-400 font-bold">ลบทิ้ง</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>`;
-            };
+<dialog id="confirm-sheet" aria-labelledby="cf-h"><div>
+  <h2 id="cf-h"></h2><p id="cf-p"></p>
+  <div class="row"><button type="button" class="btn quiet" data-close>ไม่ลบ</button><button id="cf-ok" type="button" class="btn danger">ลบ</button></div>
+</div></dialog>
 
-            const pCards = data?.filter(c => c.creator_name !== userNickname) || [];
-            const mCards = data?.filter(c => c.creator_name === userNickname) || [];
-
-            partnerList.innerHTML = pCards.length ? pCards.map(c => renderCard(c)).join('') : '<p class="text-gray-400 text-[10px] py-4 italic text-center col-span-full">ยังไม่มีคูปองจากแฟนจ้า 🎁</p>';
-            myList.innerHTML = mCards.length ? mCards.map(c => renderCard(c)).join('') : '<p class="text-gray-400 text-[10px] py-4 italic text-center col-span-full">คุณยังไม่ได้สร้างคูปอง</p>';
-        };
-
-        window.changeTab = (t) => { activeTab = t; fetchDates(); };
-        window.handleResp = async (id, st) => { await db.from('sweet_dates').update({ status: st }).match({ id }); updateTabCounts(); fetchDates(); };
-        window.delItem = async (tbl, id, fn) => { if(confirm('แน่ใจนะว่าจะลบรายการนี้?')) { await db.from(tbl).delete().match({ id }); updateTabCounts(); window[fn](); } };
-
-        // --- ACTIONS ---
-        document.getElementById('login-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const { error } = await db.auth.signInWithPassword({ email: document.getElementById('email').value, password: document.getElementById('password').value });
-            if (error) alert('รหัสผ่านหรืออีเมลผิดจ้า ลองใหม่นะ ✨'); else checkSession();
-        });
-
-        document.getElementById('logout-button').onclick = async () => { await db.auth.signOut(); location.reload(); };
-
-        document.getElementById('toggle-view-button').onclick = () => {
-            activeView = activeView === 'diary' ? 'coupon' : 'diary';
-            document.getElementById('diary-content').classList.toggle('hidden');
-            document.getElementById('coupon-content').classList.toggle('hidden');
-            document.getElementById('toggle-view-button').textContent = activeView === 'diary' ? 'สลับไปคูปอง' : 'สลับไปนัดหมาย';
-            activeView === 'diary' ? fetchDates() : fetchCoupons();
-        };
-
-        document.getElementById('show-form-button').onclick = async () => {
-            const creatorSelect = document.getElementById('creator-name');
-            creatorSelect.value = userNickname; creatorSelect.disabled = true;
-            
-            const partner = userNickname === 'Pui' ? 'Noon' : 'Pui';
-            const { data } = await db.from('sweet_coupons').select('id, title').eq('is_used', false).eq('creator_name', partner);
-            const sel = document.getElementById('coupon-to-use');
-            sel.innerHTML = '<option value="">-- ไม่ใช้คูปอง --</option>';
-            if (data?.length) { 
-                document.getElementById('coupon-usage-section').classList.remove('hidden'); 
-                data.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.title}</option>`); 
-            } else {
-                document.getElementById('coupon-usage-section').classList.add('hidden');
-            }
-            document.getElementById('new-date-form-container').classList.remove('hidden');
-        };
-
-        document.getElementById('cancel-new-date').onclick = () => document.getElementById('new-date-form-container').classList.add('hidden');
-        
-        document.getElementById('new-date-form').onsubmit = async (e) => {
-            e.preventDefault();
-            const cid = document.getElementById('coupon-to-use').value;
-            const payload = { 
-                creator_id: currentUser.id, creator_name: userNickname, 
-                title: document.getElementById('title').value, 
-                event_datetime: document.getElementById('event-datetime').value, 
-                invitee_id: USER_IDS[userNickname === 'Pui' ? 'Noon' : 'Pui'], 
-                status: cid ? 'accepted' : 'pending' 
-            };
-            await db.from('sweet_dates').insert([payload]);
-            if (cid) await db.from('sweet_coupons').update({ is_used: true, used_at: new Date().toISOString() }).match({ id: cid });
-            updateTabCounts();
-            document.getElementById('new-date-form-container').classList.add('hidden'); 
-            fetchDates();
-        };
-
-        document.getElementById('show-coupon-form-button').onclick = () => {
-            const couponCreatorSelect = document.getElementById('coupon-creator-name');
-            couponCreatorSelect.value = userNickname; couponCreatorSelect.disabled = true;
-            document.getElementById('new-coupon-form-container').classList.remove('hidden');
-        };
-
-        document.getElementById('cancel-new-coupon').onclick = () => document.getElementById('new-coupon-form-container').classList.add('hidden');
-        
-        document.getElementById('new-coupon-form').onsubmit = async (e) => {
-            e.preventDefault();
-            await db.from('sweet_coupons').insert([{ 
-                creator_name: userNickname, 
-                title: document.getElementById('coupon-title').value, 
-                description: document.getElementById('coupon-description').value, 
-                background_class: 'bg-mindy-heart' 
-            }]);
-            document.getElementById('new-coupon-form-container').classList.add('hidden'); 
-            fetchCoupons();
-        };
-
-        checkSession();
-    </script>
+<div id="toast" role="status" popover="manual"></div>
+<div id="cover" hidden aria-hidden="true"><svg><use href="#i-print"/></svg></div>
+<noscript>แอปนี้ต้องเปิดใช้ JavaScript</noscript>
+<script src="vendor/supabase-2.121.0.js" defer></script>
+<script src="app.js" type="module"></script>
 </body>
 </html>
