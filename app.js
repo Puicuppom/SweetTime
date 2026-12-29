@@ -52,11 +52,11 @@ function icon(name) {
   return s;
 }
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 3200) {
   const t = $('toast');
   if (t.matches(':popover-open')) t.hidePopover();
   t.textContent = msg; t.showPopover();
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover(), 3200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidePopover(), ms);
 }
 // ฐานข้อมูลเก็บเวลาตามที่พิมพ์ (เวลาไทย) จึงตัดเขตเวลาท้ายข้อความออกก่อนอ่าน
 const parse = (s) => new Date(String(s).replace(' ', 'T').replace(/(Z|[+-]\d\d(:?\d\d)?)$/, ''));
@@ -471,19 +471,23 @@ const PUSH = 'sweettimes.push', HIDE = 'sweettimes.push.hide', LATER = 'sweettim
 const iOS = /iPhone|iPad/.test(navigator.userAgent);
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const pushOn = () => canPush && Notification.permission === 'granted' && localStorage.getItem(PUSH) === '1';
+// บอกให้ชัดว่าติดขั้นไหน พร้อมรหัสสั้นๆ สำหรับไล่ปัญหา
+const fail = (msg, code) => Object.assign(new Error(msg), { shown: `${msg} (${code})` });
 async function subscribe() {
-  const res = await fetch(PUSH_FN, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } });
-  if (!res.ok) throw new Error('push-server');
+  const res = await fetch(PUSH_FN, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } })
+    .catch(() => { throw fail('ติดต่อฟังก์ชัน sweet-push ไม่ได้', 'NET'); });
+  if (!res.ok) throw fail(res.status === 404 ? 'ไม่พบฟังก์ชัน sweet-push' : res.status === 401 ? 'ฟังก์ชัน sweet-push ไม่รับกุญแจของแอป' : 'sweet-push อ่านฐานข้อมูลไม่ได้ ตรวจว่ารัน SQL แจ้งเตือนแล้ว', res.status);
   const { publicKey } = await res.json();
   const want = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   const has = sub?.options?.applicationServerKey;
   if (sub && (!has || String(new Uint8Array(has)) !== String(want))) { await sub.unsubscribe(); sub = null; }
-  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want })
+    .catch((e) => { throw fail('มือถือสมัครรับแจ้งเตือนไม่ได้', e.name); });
   const { endpoint, keys } = sub.toJSON();
   const { error } = await db.from('sweet_push_subs').upsert({ endpoint, p256dh: keys.p256dh, auth: keys.auth, nick: me.nick, hide_text: localStorage.getItem(HIDE) === '1', updated_at: new Date().toISOString() }, { onConflict: 'endpoint' });
-  if (error) throw error;
+  if (error) throw fail('บันทึกเครื่องลงฐานข้อมูลไม่ได้', error.code || 'DB');
 }
 async function pushStart(btn) {
   btn.disabled = true;
@@ -491,7 +495,7 @@ async function pushStart(btn) {
     if (await Notification.requestPermission() !== 'granted') { toast('ยังไม่ได้อนุญาต เปิดได้ในการตั้งค่าแจ้งเตือนของเครื่อง'); return; }
     await subscribe();
     localStorage.setItem(PUSH, '1'); burst(btn); toast('เปิดแจ้งเตือนแล้ว');
-  } catch (e) { console.warn(e); toast('เปิดแจ้งเตือนไม่สำเร็จ ระบบส่งอาจยังไม่ได้ติดตั้ง'); }
+  } catch (e) { console.warn(e); toast(e.shown || `เปิดแจ้งเตือนไม่สำเร็จ (${e.name})`, 9000); }
   finally { btn.disabled = false; renderPush(); }
 }
 async function pushStop() {
