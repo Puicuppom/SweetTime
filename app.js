@@ -470,6 +470,9 @@ const PUSH_FN = SUPABASE_URL + '/functions/v1/sweet-push';
 const PUSH = 'sweettimes.push', HIDE = 'sweettimes.push.hide', LATER = 'sweettimes.push.later';
 const iOS = /iPhone|iPad/.test(navigator.userAgent);
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// ค่า PUSH: 'want' = อนุญาตแล้วแต่ยังลงทะเบียนไม่เสร็จ, '1' = เสร็จแล้ว
+// หน้าต่างขออนุญาตของ Android ทำให้แอปล็อกกลางคันได้ จึงจำไว้แล้วทำต่อให้เองหลังสแกนนิ้ว
+let pushErr = false;
 const pushOn = () => canPush && Notification.permission === 'granted' && localStorage.getItem(PUSH) === '1';
 // บอกให้ชัดว่าติดขั้นไหน พร้อมรหัสสั้นๆ สำหรับไล่ปัญหา
 const fail = (msg, code) => Object.assign(new Error(msg), { shown: `${msg} (${code})` });
@@ -486,20 +489,33 @@ async function subscribe() {
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want })
     .catch((e) => { throw fail('มือถือสมัครรับแจ้งเตือนไม่ได้', e.name); });
   const { endpoint, keys } = sub.toJSON();
+  if (!me) throw new Error('locked');
   const { error } = await db.from('sweet_push_subs').upsert({ endpoint, p256dh: keys.p256dh, auth: keys.auth, nick: me.nick, hide_text: localStorage.getItem(HIDE) === '1', updated_at: new Date().toISOString() }, { onConflict: 'endpoint' });
   if (error) throw fail('บันทึกเครื่องลงฐานข้อมูลไม่ได้', error.code || 'DB');
+}
+async function finishPush() {
+  const first = localStorage.getItem(PUSH) !== '1';
+  try {
+    await subscribe();
+    pushErr = false; localStorage.setItem(PUSH, '1');
+    if (first && me) { burst(); toast('เปิดแจ้งเตือนแล้ว'); }
+  } catch (e) {
+    console.warn(e);
+    if (me && navigator.onLine) { pushErr = true; if (first) toast(e.shown || `เปิดแจ้งเตือนไม่สำเร็จ (${e.name})`, 9000); }
+  }
+  if (me) renderPush();
 }
 async function pushStart(btn) {
   btn.disabled = true;
   try {
     if (await Notification.requestPermission() !== 'granted') { toast('ยังไม่ได้อนุญาต เปิดได้ในการตั้งค่าแจ้งเตือนของเครื่อง'); return; }
-    await subscribe();
-    localStorage.setItem(PUSH, '1'); burst(btn); toast('เปิดแจ้งเตือนแล้ว');
-  } catch (e) { console.warn(e); toast(e.shown || `เปิดแจ้งเตือนไม่สำเร็จ (${e.name})`, 9000); }
-  finally { btn.disabled = false; renderPush(); }
+    if (localStorage.getItem(PUSH) !== '1') localStorage.setItem(PUSH, 'want');
+    localStorage.removeItem(LATER);
+    if (me) await finishPush();
+  } finally { btn.disabled = false; }
 }
 async function pushStop() {
-  localStorage.removeItem(PUSH);
+  localStorage.removeItem(PUSH); pushErr = false;
   if (!canPush) return;
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
   if (!sub) return;
@@ -507,14 +523,23 @@ async function pushStop() {
   await sub.unsubscribe();
 }
 // ที่อยู่รับแจ้งเตือนเปลี่ยนได้เอง จึงอัปเดตให้ทุกครั้งที่เข้าแอป
-async function syncPush() { if (pushOn() && navigator.onLine) await subscribe().catch(console.warn); }
+async function syncPush() {
+  if (!canPush || Notification.permission !== 'granted' || !navigator.onLine) return;
+  if (!localStorage.getItem(PUSH)) {
+    // เคยสมัครรับไว้แล้วแต่บันทึกไม่ครบ
+    const sub = !localStorage.getItem(LATER) && await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+    if (!sub) return;
+    localStorage.setItem(PUSH, 'want');
+  }
+  if (me) await finishPush();
+}
 async function renderPush() {
   const on = pushOn();
   $('push-toggle').hidden = !canPush; $('push-toggle').textContent = on ? 'ปิด' : 'เปิด';
   $('push-note').textContent = on ? 'เตือนเมื่อมีคนชวนเดตหรือใช้คูปอง คืนก่อนวันเดต และ 2 ชั่วโมงก่อนนัด'
     : canPush ? 'ปิดอยู่' : iOS ? 'ติดตั้งแอปลงหน้าจอโฮมก่อน จึงเปิดแจ้งเตือนได้' : 'เบราว์เซอร์นี้ไม่รองรับ';
   $('hide-row').hidden = !on; $('hide-text').checked = localStorage.getItem(HIDE) === '1';
-  $('ask-push').hidden = on || !canPush || Notification.permission === 'denied' || !!localStorage.getItem(LATER);
+  $('ask-push').hidden = on || (localStorage.getItem(PUSH) === 'want' && !pushErr) || !canPush || Notification.permission === 'denied' || !!localStorage.getItem(LATER);
 }
 $('ask-yes').onclick = (e) => pushStart(e.currentTarget);
 $('ask-no').onclick = () => { localStorage.setItem(LATER, '1'); renderPush(); };
