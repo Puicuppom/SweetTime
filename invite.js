@@ -13,7 +13,7 @@ function render() {
   if (done) return;
   if (moveTo) return show(`เปิดใน ${moveTo} เพื่อติดตั้ง`, openThere,
     ['ถ้ากดแล้วไม่ไป ให้แตะเมนูที่มุมจอ', `เลือก “เปิดใน ${moveTo}” หรือ “เปิดในเบราว์เซอร์”`]);
-  if (prompt) return show('ติดตั้งลงหน้าจอ', install);
+  if (prompt) { btn.classList.add('ready'); return show('ติดตั้งลงหน้าจอ', install, ['แตะปุ่มด้านบน แล้วกด “ติดตั้ง” อีกครั้ง']); }
   if (iOS) return show('', null, ['กดปุ่มแชร์ของ Safari', 'เลือก “เพิ่มไปยังหน้าจอโฮม”', 'เปิดจากไอคอน P&N บนหน้าจอ']);
   show('', null, ['แตะเมนู ⋮ ของ Chrome มุมขวาบน', 'เลือก “เพิ่มลงในหน้าจอหลัก” แล้วกดติดตั้ง', 'เปิดจากไอคอน P&N บนหน้าจอ']);
 }
@@ -26,7 +26,12 @@ async function install() {
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; render(); });
 addEventListener('appinstalled', () => { done = true; show('เปิดแอป', () => { location.href = './'; }, ['ติดตั้งเสร็จแล้ว ไอคอน P&N อยู่บนหน้าจอ']); });
 
-leaveLine();
+// ย้ายไป Chrome หรือ Safari ให้เองหนึ่งครั้งต่อการเปิดลิงก์ ถ้าเบราว์เซอร์ไม่ยอม ยังมีปุ่มให้กด
+if (!leaveLine() && moveTo) {
+  let tried = false;
+  try { tried = !!sessionStorage.getItem('moved'); sessionStorage.setItem('moved', '1'); } catch { /* เก็บไม่ได้ก็ลองเลย */ }
+  if (!tried) setTimeout(openThere, 300);
+}
 
 if ('serviceWorker' in navigator && !moveTo) navigator.serviceWorker.register('service-worker.js').catch(console.warn);
 // Chrome ใช้เวลาครู่หนึ่งกว่าจะยอมให้ติดตั้ง ช่วงแรกจึงยังไม่บอกให้ไปกดเมนูเอง
