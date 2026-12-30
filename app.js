@@ -70,7 +70,7 @@ function showLock(mode, hint) {
   lockMode = mode;
   const l = $('lock');
   l.hidden = false; l.classList.remove('leave');
-  $('scan-btn').classList.remove('open', 'busy'); $('duo').classList.remove('hop');
+  $('scan-btn').classList.remove('busy'); $('lock-scan').classList.remove('auto');
   $('app').hidden = true;
   $('lock-scan').hidden = mode === 'password';
   $('login-form').hidden = mode !== 'password';
@@ -128,9 +128,15 @@ $('scan-btn').onclick = () => scan(false);
 async function autoScan() {
   const ready = () => !me && !scanning && !document.hidden && lockMode === 'scan' && canScan();
   if (!ready()) return;
+  // ระหว่างหน้าต่างสแกนของเครื่องเปิดอยู่ ซ่อนปุ่มหัวใจไว้ จะโชว์เมื่อต้องแตะเองเท่านั้น
+  $('lock-scan').classList.add('auto'); $('scan-hint').textContent = '';
   // เบราว์เซอร์ปฏิเสธการสแกนถ้าหน้ายังไม่ได้โฟกัส ซึ่งมักช้ากว่าตอนหน้าเริ่มแสดงเล็กน้อย
   for (let i = 0; i < 20 && !document.hasFocus(); i++) await new Promise((ok) => setTimeout(ok, 100));
-  if (ready() && document.hasFocus()) scan(true);
+  if (ready() && document.hasFocus()) await scan(true);
+  if (!me && !scanning) {
+    $('lock-scan').classList.remove('auto');
+    if (!$('scan-hint').textContent) $('scan-hint').textContent = 'แตะหัวใจ แล้วสแกนลายนิ้วมือ';
+  }
 }
 $('show-pw').onclick = () => {
   const on = $('password').type === 'password';
@@ -188,12 +194,10 @@ async function enter(user, owner) {
   if (goTo) { route(goTo); goTo = null; }
   render();
   $('app').hidden = false; scrollTo(0, 0);
-  $('scan-btn').classList.add('open');
+  // ผ่านแล้วเข้าแอปเลย ไม่มีฉากคั่น
   const l = $('lock');
-  l.classList.add('leave');
-  $('duo').classList.add('hop');
-  setAmbient(false); burst($('duo'));
-  setTimeout(() => { if (me) l.hidden = true; }, 1300);
+  l.classList.add('leave'); setAmbient(false);
+  setTimeout(() => { if (me) l.hidden = true; }, 220);
   db.auth.startAutoRefresh();
   navigator.clearAppBadge?.().catch(() => {});
   // เคยเปิดไว้ก่อนออกจากระบบ: เปิดต่อให้เองเมื่อคนเดิมกลับเข้ามา
