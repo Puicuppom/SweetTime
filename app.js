@@ -1,5 +1,6 @@
 import * as vault from './vault.js';
 import { burst, setAmbient } from './effects.js';
+import { iOS, moveTo, openThere, leaveLine } from './platform.js';
 
 const SUPABASE_URL = 'https://fmbympgecspgqtnazrbm.supabase.co';
 // anon key เปิดเผยได้ตามการออกแบบของ Supabase ตัวกันข้อมูลจริงคือ RLS (ดู supabase/security.sql)
@@ -616,7 +617,6 @@ async function markRead() {
 // ---------- แจ้งเตือนเข้าเครื่อง (Web Push) ----------
 const PUSH_FN = SUPABASE_URL + '/functions/v1/sweet-push';
 const PUSH = 'sweettimes.push', HIDE = 'sweettimes.push.hide', LATER = 'sweettimes.push.later', OWNER = 'sweettimes.push.owner';
-const iOS = /iPhone|iPad/.test(navigator.userAgent);
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 // ค่า PUSH: 'want' = อนุญาตแล้วแต่ยังลงทะเบียนไม่เสร็จ, '1' = เสร็จแล้ว
 // หน้าต่างขออนุญาตของ Android ทำให้แอปล็อกกลางคันได้ จึงจำไว้แล้วทำต่อให้เองหลังสแกนนิ้ว
@@ -724,20 +724,17 @@ navigator.serviceWorker?.addEventListener('message', ({ data }) => {
 // ---------- PWA ----------
 let prompt = null;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-// ลิงก์ที่เปิดในแอปแชตติดตั้งไม่ได้ ต้องออกไปเบราว์เซอร์จริงก่อน
-const inApp = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
 function renderInstall() {
   $('get-app').hidden = !!standalone; $('install-row').hidden = !!standalone;
-  const toChrome = inApp && !iOS;
-  $('get-btn').hidden = $('install').hidden = !prompt && !toChrome;
-  $('get-btn').textContent = $('install').textContent = toChrome ? 'เปิดใน Chrome' : 'ติดตั้ง';
-  $('get-how').textContent = $('install-note').textContent = prompt ? 'เปิดเต็มจอเหมือนแอปทั่วไป'
-    : inApp ? `เปิดหน้านี้ใน ${iOS ? 'Safari' : 'Chrome'} ก่อน จึงติดตั้งได้`
+  $('get-btn').hidden = $('install').hidden = !prompt && !moveTo;
+  $('get-btn').textContent = $('install').textContent = moveTo ? `เปิดใน ${moveTo}` : 'ติดตั้ง';
+  $('get-how').textContent = $('install-note').textContent = moveTo ? `ต้องเปิดหน้านี้ใน ${moveTo} ก่อน จึงติดตั้งได้`
+    : prompt ? 'เปิดเต็มจอเหมือนแอปทั่วไป'
     : iOS ? 'กดปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”'
     : 'กดเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มลงในหน้าจอหลัก”';
 }
 async function install() {
-  if (!prompt && inApp && !iOS) { location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`; return; }
+  if (moveTo) return openThere();
   if (!prompt) return;
   const p = prompt; prompt = null;
   p.prompt();
@@ -759,8 +756,7 @@ $('send-link').onclick = async () => {
     await navigator.clipboard.writeText(INVITE_URL); toast('คัดลอกลิงก์แล้ว วางในแชตได้เลย');
   } catch (e) { if (e.name !== 'AbortError') toast('เปิดหน้าส่งไม่ได้ ลองใหม่อีกครั้ง'); }
 };
-if (/\bLine\//i.test(navigator.userAgent) && !location.search.includes('openExternalBrowser')) location.replace(location.pathname + '?openExternalBrowser=1');
-else if (location.search) history.replaceState(null, '', location.pathname);
+if (!leaveLine() && location.search) history.replaceState(null, '', location.pathname);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(console.warn);
 
 // เปิดแอปมาต้องยืนยันตัวตนก่อนเสมอ ไม่เข้าให้อัตโนมัติ

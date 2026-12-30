@@ -1,8 +1,8 @@
 // เก็บเฉพาะไฟล์ของแอป ไม่เก็บข้อมูลนัดหมายหรือข้อมูลล็อกอิน
 const PREFIX = 'sweet-times-';
-const CACHE = PREFIX + 'v12';
+const CACHE = PREFIX + 'v13';
 const SHELL = [
-  './', 'styles.css', 'app.js', 'vault.js', 'effects.js', 'manifest.json',
+  './', 'styles.css', 'app.js', 'vault.js', 'effects.js', 'platform.js', 'manifest.json',
   'vendor/supabase-2.121.0.js',
   'fonts/mali-thai-400-normal.woff2', 'fonts/mali-latin-400-normal.woff2',
   'fonts/mali-thai-600-normal.woff2', 'fonts/mali-latin-600-normal.woff2',

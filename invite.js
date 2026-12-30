@@ -1,9 +1,6 @@
 // การ์ดเชิญ: พาออกจากเบราว์เซอร์ในแอปแชต แล้วติดตั้งจากการ์ดได้เลย
+import { iOS, moveTo, openThere, leaveLine } from './platform.js';
 const $ = (id) => document.getElementById(id);
-const ua = navigator.userAgent;
-const line = /\bLine\//i.test(ua), inApp = line || /FBAN|FBAV|Instagram|MicroMessenger/i.test(ua);
-const iOS = /iPhone|iPad/.test(ua), android = /Android/.test(ua);
-const EXT = 'openExternalBrowser=1', page = location.origin + location.pathname;
 const btn = $('go'), how = $('how');
 let prompt = null, done = false;
 
@@ -14,12 +11,10 @@ function show(label, action, steps = []) {
 }
 function render() {
   if (done) return;
+  if (moveTo) return show(`เปิดใน ${moveTo} เพื่อติดตั้ง`, openThere,
+    ['ถ้ากดแล้วไม่ไป ให้แตะเมนูที่มุมจอ', `เลือก “เปิดใน ${moveTo}” หรือ “เปิดในเบราว์เซอร์”`]);
   if (prompt) return show('ติดตั้งลงหน้าจอ', install);
-  if (inApp && android) return show('เปิดใน Chrome เพื่อติดตั้ง',
-    () => { location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`; },
-    ['ถ้ากดแล้วไม่ไป ให้แตะเมนู ⋮ มุมขวาบน', 'เลือก “เปิดในเบราว์เซอร์” แล้วกดติดตั้งในหน้านั้น']);
-  if (inApp) return show('', null, ['แตะเมนูมุมจอ แล้วเลือก “เปิดใน Safari”', 'กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”']);
-  if (iOS) return show('', null, ['กดปุ่มแชร์ของเบราว์เซอร์', 'เลือก “เพิ่มไปยังหน้าจอโฮม”', 'เปิดจากไอคอน P&N บนหน้าจอ']);
+  if (iOS) return show('', null, ['กดปุ่มแชร์ของ Safari', 'เลือก “เพิ่มไปยังหน้าจอโฮม”', 'เปิดจากไอคอน P&N บนหน้าจอ']);
   show('', null, ['แตะเมนู ⋮ ของ Chrome มุมขวาบน', 'เลือก “เพิ่มลงในหน้าจอหลัก” แล้วกดติดตั้ง', 'เปิดจากไอคอน P&N บนหน้าจอ']);
 }
 async function install() {
@@ -31,12 +26,11 @@ async function install() {
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; render(); });
 addEventListener('appinstalled', () => { done = true; show('เปิดแอป', () => { location.href = './'; }, ['ติดตั้งเสร็จแล้ว ไอคอน P&N อยู่บนหน้าจอ']); });
 
-// LINE จะเปิดเบราว์เซอร์ของเครื่องให้เมื่อเจอพารามิเตอร์นี้ ใส่ครั้งเดียวเท่านั้น กันวนไม่จบ
-if (line && !location.search.includes(EXT)) location.replace(`${page}?${EXT}`);
+leaveLine();
 
-if ('serviceWorker' in navigator && !inApp) navigator.serviceWorker.register('service-worker.js').catch(console.warn);
+if ('serviceWorker' in navigator && !moveTo) navigator.serviceWorker.register('service-worker.js').catch(console.warn);
 // Chrome ใช้เวลาครู่หนึ่งกว่าจะยอมให้ติดตั้ง ช่วงแรกจึงยังไม่บอกให้ไปกดเมนูเอง
-if (inApp || iOS) render(); else { show('กำลังเตรียมติดตั้ง…', null); btn.disabled = true; setTimeout(render, 3500); }
+if (moveTo || iOS) render(); else { show('กำลังเตรียมติดตั้ง…', null); btn.disabled = true; setTimeout(render, 3500); }
 new MutationObserver(() => { btn.disabled = btn.textContent.endsWith('…'); }).observe(btn, { childList: true, characterData: true, subtree: true });
 // ติดตั้งไว้แล้ว Chrome จะไม่ให้ติดตั้งซ้ำ บอกให้เปิดจากหน้าจอแทน
 navigator.getInstalledRelatedApps?.().then((apps) => {
