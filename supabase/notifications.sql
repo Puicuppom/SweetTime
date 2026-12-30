@@ -82,6 +82,7 @@ as $$ begin perform public.sweet_send(); return null; end $$;
 drop trigger if exists sweet_on_notice on public.sweet_notices;
 create trigger sweet_on_notice after insert on public.sweet_notices for each row execute function public.sweet_on_notice();
 
+-- ข้อความแจ้งเตือนโผล่บนหน้าจอล็อก จึงบอกแค่ใครทำอะไรและวันไหน ไม่ใส่ชื่อนัดหรือชื่อคูปอง
 -- ชวนเดต / ตอบรับ
 create or replace function public.sweet_on_date() returns trigger language plpgsql security definer set search_path = ''
 as $$
@@ -90,12 +91,12 @@ begin
     if new.status = 'pending' then
       insert into public.sweet_notices (to_nick, kind, title, body)
       values (public.sweet_other(new.creator_name), 'invite', new.creator_name || ' ชวนไปเดต',
-              new.title || ' ' || public.sweet_when(new.event_datetime::timestamp));
+              'นัดวัน' || public.sweet_when(new.event_datetime::timestamp));
     end if;
   elsif new.status = 'accepted' and old.status is distinct from 'accepted' then
     insert into public.sweet_notices (to_nick, kind, title, body)
     values (new.creator_name, 'accepted', public.sweet_other(new.creator_name) || ' ตอบรับเดตแล้ว',
-            new.title || ' ' || public.sweet_when(new.event_datetime::timestamp));
+            'นัดวัน' || public.sweet_when(new.event_datetime::timestamp));
   end if;
   return null;
 exception when others then
@@ -111,14 +112,14 @@ declare d record;
 begin
   if tg_op = 'INSERT' then
     insert into public.sweet_notices (to_nick, kind, title, body)
-    values (public.sweet_other(new.creator_name), 'coupon_new', new.creator_name || ' ให้คูปองใหม่', new.title);
+    values (public.sweet_other(new.creator_name), 'coupon_new', new.creator_name || ' ให้คูปองใหม่', 'เปิดดูในแอปนะ');
   elsif new.is_used and old.is_used is distinct from true then
     -- แอปสร้างนัดก่อนแล้วจึงตัดคูปอง นัดล่าสุดของผู้ใช้คูปองจึงเป็นนัดนี้
-    select title, event_datetime::timestamp as at into d from public.sweet_dates
+    select event_datetime::timestamp as at into d from public.sweet_dates
       where creator_name = public.sweet_other(new.creator_name) and status = 'accepted' order by id desc limit 1;
     insert into public.sweet_notices (to_nick, kind, title, body)
-    values (new.creator_name, 'coupon_used', public.sweet_other(new.creator_name) || ' ขอใช้คูปอง “' || new.title || '”',
-            coalesce('นัด ' || public.sweet_when(d.at), ''));
+    values (new.creator_name, 'coupon_used', public.sweet_other(new.creator_name) || ' ขอใช้คูปอง',
+            coalesce('นัดวัน' || public.sweet_when(d.at), ''));
   end if;
   return null;
 exception when others then
@@ -133,8 +134,8 @@ returns void language plpgsql security definer set search_path = ''
 as $$
 begin
   insert into public.sweet_notices (to_nick, kind, title, body, dedupe)
-  select n, x.kind, x.title, d.title || ' ' || public.sweet_when(d.at), x.kind || ':' || d.id || ':' || d.at || ':' || n
-  from (select id::text as id, title, event_datetime::timestamp as at from public.sweet_dates where status = 'accepted') d
+  select n, x.kind, x.title, 'นัดวัน' || public.sweet_when(d.at), x.kind || ':' || d.id || ':' || d.at || ':' || n
+  from (select id::text as id, event_datetime::timestamp as at from public.sweet_dates where status = 'accepted') d
   cross join unnest(array['Pui', 'Noon']) n
   cross join lateral (
     select 'day_before' as kind, 'พรุ่งนี้มีเดตนะ' as title

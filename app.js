@@ -318,7 +318,10 @@ function pass(d) {
           : h('span', { class: 'state' }, wait ? (old ? 'ไม่ได้ตอบ' : `รอ ${d.creator_name === me.nick ? me.partner : me.nick} ตอบ`) : old ? 'ไปด้วยกันแล้ว' : 'ตอบรับแล้ว'),
         h('button', { class: 'bin', type: 'button', 'aria-label': `ลบนัด ${d.title}`, on: () => remove('sweet_dates', d) }, icon('trash')))));
 }
-const THEMES = ['berry', 'lilac', 'butter', 'mint', 'sky', 'peach'], STICKERS = ['heart', 'hug', 'boba', 'cake', 'flower', 'star'];
+const SWEET = { th: ['berry', 'lilac', 'butter', 'mint', 'sky', 'peach'], st: ['heart', 'hug', 'boba', 'cake', 'flower', 'star'] };
+const NIGHT = { th: ['wine', 'midnight', 'noir', 'fuchsia'], st: ['lips', 'candle', 'oil', 'ribbon', 'moon', 'door'] };
+const THEMES = [...SWEET.th, ...NIGHT.th], STICKERS = [...SWEET.st, ...NIGHT.st];
+const isNight = (c) => NIGHT.th.includes(look(c).th);
 // ลายเก็บใน background_class แบบ "berry-heart" ส่วนคูปองเก่าที่ยังไม่มีลาย เลือกให้ตามเลข id
 function look(c) {
   const [th, st] = String(c.background_class || '').split('-');
@@ -332,7 +335,7 @@ const couponFace = (c, foot) => [
   c.is_used && h('span', { class: 'stamp', 'aria-hidden': 'true' }, 'ใช้แล้ว'),
 ].filter(Boolean);
 function couponCard(c, mine) {
-  const card = h('article', { class: `coupon th-${look(c).th} ${c.is_used ? 'used' : ''}` });
+  const card = h('article', { class: `coupon th-${look(c).th} ${isNight(c) ? 'night' : ''} ${c.is_used ? 'used' : ''}` });
   const turn = () => {
     const on = card.classList.toggle('turned');
     front.inert = on; back.inert = !on;
@@ -342,6 +345,7 @@ function couponCard(c, mine) {
   const back = h('div', { class: 'face back' }, h('p', {}, c.description || ''),
     h('div', { class: 'acts' },
       h('button', { class: 'btn small', type: 'button', on: turn }, 'พลิกกลับ'),
+      mine && !c.is_used && h('button', { class: 'btn small', type: 'button', on: () => openCoupon(c) }, 'แก้ไข'),
       !mine && !c.is_used && h('button', { class: 'btn primary', type: 'button', on: () => openDate(c.id) }, 'ใช้คูปองนี้'),
       h('button', { class: 'bin', type: 'button', 'aria-label': `ลบคูปอง ${c.title}`, on: () => remove('sweet_coupons', c) }, icon('trash'))));
   back.inert = true;
@@ -369,7 +373,7 @@ function openDate(couponId) {
   const ready = coupons.filter((c) => c.creator_name === me.partner && !c.is_used);
   $('coupon-pick').hidden = !ready.length;
   $('coupon').replaceChildren(h('option', { value: '' }, 'ไม่ใช้คูปอง'), ...ready.map((c) => h('option', { value: c.id }, c.title)));
-  if (couponId != null) { $('coupon').value = String(couponId); $('title').value = ready.find((c) => c.id === couponId)?.title ?? ''; }
+  if (couponId != null) { $('coupon').value = String(couponId); const c = ready.find((x) => x.id === couponId); $('title').value = !c ? '' : isNight(c) ? 'นัดลับของเรา' : c.title; }
   $('date-sheet').showModal();
 }
 async function busy(form, fn) {
@@ -397,15 +401,17 @@ $('date-form').onsubmit = (e) => {
 $('coupon-form').onsubmit = (e) => {
   e.preventDefault();
   busy(e.target, async () => {
-    if (!await write(db.from('sweet_coupons').insert([{ creator_name: me.nick, title: $('c-title').value.trim(), description: $('c-desc').value.trim(), background_class: `${pick('th')}-${pick('st')}` }]))) return;
-    $('coupon-sheet').close(); burst(); toast(`สร้างคูปองให้ ${me.partner} แล้ว`);
+    const row = { title: $('c-title').value.trim(), description: $('c-desc').value.trim(), background_class: `${pick('th')}-${pick('st')}` };
+    const q = editing ? db.from('sweet_coupons').update(row).eq('id', editing) : db.from('sweet_coupons').insert([{ creator_name: me.nick, ...row }]);
+    if (!await write(q)) return;
+    $('coupon-sheet').close(); burst(); toast(editing ? 'บันทึกคูปองแล้ว' : `สร้างคูปองให้ ${me.partner} แล้ว`);
     await reload();
   });
 };
 
 document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(); }; });
 document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => { view = b.dataset.view; render(); scrollTo(0, 0); }; });
-$('add').onclick = () => { if (view === 'dates') openDate(); else { $('coupon-form').reset(); preview(); $('coupon-sheet').showModal(); } };
+$('add').onclick = () => { if (view === 'dates') openDate(); else openCoupon(); };
 document.querySelectorAll('dialog').forEach((d) => {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 });
@@ -431,14 +437,40 @@ setInterval(() => {
 const pick = (name) => $('coupon-form').elements[name].value;
 function preview() {
   const c = { creator_name: me.nick, title: $('c-title').value || 'ชื่อคูปอง', background_class: `${pick('th')}-${pick('st')}` };
-  $('c-preview').replaceChildren(h('div', { class: `coupon th-${pick('th')}` }, h('div', { class: 'face front' }, ...couponFace(c, 'ตัวอย่างคูปอง'))));
+  $('c-preview').replaceChildren(h('div', { class: `coupon th-${pick('th')} ${mood === 'night' ? 'night' : ''}` }, h('div', { class: 'face front' }, ...couponFace(c, 'ตัวอย่างคูปอง'))));
 }
 $('coupon-form').addEventListener('input', preview);
-const IDEAS = [['นวดหลัง 30 นาที', 'นวดให้จนกว่าจะหายเมื่อย', 'star', 'lilac'], ['เลี้ยงชานม 1 แก้ว', 'เลือกร้านและท็อปปิ้งได้ตามใจ', 'boba', 'peach'], ['กอด 10 นาที', 'ขอกอดได้ทุกที่ทุกเวลา', 'hug', 'berry'], ['ล้างจานแทน', 'วันไหนขี้เกียจ ยื่นใบนี้ได้เลย', 'flower', 'mint'], ['ตามใจ 1 วัน', 'อยากทำอะไร อยากกินอะไร ว่ามาเลย', 'cake', 'butter']];
-$('c-ideas').append(...IDEAS.map(([title, desc, st, th]) => h('button', { class: 'chip', type: 'button', on: () => {
-  $('c-title').value = title; $('c-desc').value = desc;
-  $('coupon-form').elements.st.value = st; $('coupon-form').elements.th.value = th; preview();
-} }, title)));
+const IDEAS = {
+  sweet: [['นวดหลัง 30 นาที', 'นวดให้จนกว่าจะหายเมื่อย', 'star', 'lilac'], ['เลี้ยงชานม 1 แก้ว', 'เลือกร้านและท็อปปิ้งได้ตามใจ', 'boba', 'peach'], ['กอด 10 นาที', 'ขอกอดได้ทุกที่ทุกเวลา', 'hug', 'berry'], ['ล้างจานแทน', 'วันไหนขี้เกียจ ยื่นใบนี้ได้เลย', 'flower', 'mint'], ['ตามใจ 1 วัน', 'อยากทำอะไร อยากกินอะไร ว่ามาเลย', 'cake', 'butter']],
+  night: [['จูบแบบไม่รีบ 5 นาที', 'ห้ามหยุดก่อนหมดเวลา ต่อเวลาได้ถ้าใจอ่อน', 'lips', 'wine'], ['นวดน้ำมันทั้งตัว', 'เปิดเพลงเบาๆ มืออุ่นๆ แล้วปล่อยให้เป็นหน้าที่ของฉัน', 'oil', 'fuchsia'], ['คืนนี้ตามใจเธอ', 'อยากให้ทำอะไร กระซิบบอกมาได้เลย', 'moon', 'midnight'], ['ปิดไฟ เปิดเทียน', 'มีแค่แสงเทียน เพลงช้า กับเราสองคน', 'candle', 'wine'], ['ใส่ชุดที่เธอเลือก', 'เลือกมาได้หนึ่งชุด แล้วรอดูที่ห้องนอน', 'ribbon', 'noir'], ['อาบน้ำด้วยกัน', 'ถูหลังให้ฟรี ส่วนอื่นค่อยตกลงกัน', 'oil', 'midnight'], ['ห้ามรบกวนถึงเช้า', 'ปิดมือถือ ล็อกประตู คืนนี้เป็นของเรา', 'door', 'noir'], ['ขอต่ออีกรอบ', 'ใช้ได้ทันที ห้ามอ้างว่าง่วง', 'lips', 'fuchsia']],
+};
+let mood = 'night', editing = null;
+function setMood(m, keep) {
+  mood = m;
+  const f = $('coupon-form').elements, set = m === 'night' ? NIGHT : SWEET;
+  document.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === m));
+  document.querySelectorAll('.picks label').forEach((l) => { l.hidden = (l.dataset.mood === 'night') !== (m === 'night'); });
+  if (!keep) { f.st.value = set.st[0]; f.th.value = set.th[0]; }
+  $('c-title').placeholder = m === 'night' ? 'เช่น จูบแบบไม่รีบ 5 นาที' : 'เช่น นวดหลัง 30 นาที';
+  $('c-ideas').replaceChildren(...IDEAS[m].map(([title, desc, st, th]) => h('button', { class: 'chip', type: 'button', on: () => {
+    $('c-title').value = title; $('c-desc').value = desc; f.st.value = st; f.th.value = th; preview();
+  } }, title)));
+  $('c-ideas').scrollLeft = 0;
+  preview();
+}
+document.querySelectorAll('[data-set]').forEach((b) => { b.onclick = () => setMood(b.dataset.set); });
+function openCoupon(c = null) {
+  editing = c?.id ?? null;
+  $('coupon-form').reset();
+  $('coupon-h').textContent = c ? 'แก้ไขคูปอง' : 'สร้างคูปอง';
+  $('c-save').textContent = c ? 'บันทึก' : 'ให้คูปอง';
+  if (c) {
+    const l = look(c), f = $('coupon-form').elements;
+    $('c-title').value = c.title; $('c-desc').value = c.description || ''; f.st.value = l.st; f.th.value = l.th;
+  }
+  setMood(!c || isNight(c) ? 'night' : 'sweet', !!c);
+  $('coupon-sheet').showModal();
+}
 
 // ---------- กล่องแจ้งเตือน ----------
 const NOTICE = { invite: ['#s-heart', 'dates', 'pending'], accepted: ['#s-hug', 'dates', 'upcoming'], coupon_new: ['#s-cake', 'coupons'], coupon_used: ['#s-star', 'dates', 'upcoming'], day_before: ['#s-flower', 'dates', 'upcoming'], soon: ['#s-boba', 'dates', 'upcoming'] };

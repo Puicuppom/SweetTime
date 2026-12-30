@@ -182,12 +182,28 @@ input[type=datetime-local] { -webkit-appearance: none; appearance: none; }
 .front .stamp { position: absolute; left: 24px; top: 50%; transform: translateY(-50%) rotate(-14deg); padding: 4px 14px; border: 3px solid var(--rose); border-radius: 14px; color: var(--rose); background: #ffffffd9; font-weight: 700; font-size: 1.15rem; }
 .used .words small:last-child { visibility: hidden; }
 
+/* คูปองสยิว: ผ้าซาตินเข้ม ขอบทอง แสงเทียน */
+.th-wine { --a: #7A1236; --b: #A32350; --g: #FFCF8F; } .th-midnight { --a: #2C2060; --b: #4B3A94; --g: #D5C6FF; }
+.th-noir { --a: #2A1622; --b: #57293F; --g: #FFB4C8; } .th-fuchsia { --a: #A80F5C; --b: #D43A84; --g: #FFE0A8; }
+.night { --d: #FFF0F4; filter: drop-shadow(0 5px 0 #4a123059); }
+.night .front { background: radial-gradient(circle at 22% 45%, #ffffff3d, #fff0 46%), repeating-linear-gradient(118deg, #ffffff14 0 22px, #00000024 40px, #ffffff14 64px), var(--a); }
+.night .front::before { background: #0000002e; border: 2px solid var(--g); box-shadow: inset 0 0 0 4px #00000026; }
+.night .from { color: var(--g); }
+.night .sticker { box-shadow: 0 0 24px #ffb3472e; animation: glow 2.4s ease-in-out infinite alternate; }
+@keyframes glow { to { box-shadow: 0 0 34px 4px #ffb34780; } }
+.night .front::after { background: linear-gradient(105deg, #fff0 40%, #ffffff40 50%, #fff0 60%); }
+.night .back { background: #FFF6F9; }
+.picks .th-wine span { background: #7A1236; } .picks .th-midnight span { background: #2C2060; } .picks .th-noir span { background: #2A1622; } .picks .th-fuchsia span { background: #A80F5C; }
+.mood { margin: 14px 0 0; }
+.picks [class^=st-][data-mood=night] span { background: #6B2145; }
+
 .preview { margin: 14px -4px 0; pointer-events: none; }
 .chips { display: flex; gap: 8px; overflow-x: auto; margin: 16px -22px 0; padding: 2px 22px 6px; scrollbar-width: none; }
 .chip { flex: none; min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #FFF1CC; font-weight: 600; font-size: .95rem; }
 .chip:active { transform: scale(.95); }
 .picks { border: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .picks legend { margin-bottom: 8px; }
+.picks + .picks { margin-top: 12px; }
 .picks label { margin: 0; position: relative; aspect-ratio: 1; }
 .picks input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; z-index: 1; }
 .picks span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 18px; background: #FFF0F4; border: 3px solid #0000; transition: transform .3s var(--boing); }
