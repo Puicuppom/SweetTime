@@ -3,9 +3,9 @@
 .env { position: relative; width: min(360px, 100%); padding-bottom: 58px; }
 .card { position: relative; z-index: 2; text-align: center; margin: 0 14px; padding: 26px 22px 100px; background: #fff; border-radius: 30px; box-shadow: inset 0 0 0 8px #fff, inset 0 0 0 10px #FFD3DF; animation: rise 1s 1.1s var(--out) both; }
 @keyframes rise { from { transform: translateY(62%) scale(.94); clip-path: inset(0 0 62% 0); } to { clip-path: inset(0 0 0 0); } }
-.card h1 { font-size: 2.1rem; color: #C21F55; margin-top: 6px; }
+.card h1 { font-size: 2.1rem; color: #A3194A; margin-top: 6px; }
 .msg { font-size: 1.1rem; margin-top: 6px; }
-.from { font-weight: 700; margin: 10px 0 16px; color: #8A2349; }
+.from { font-weight: 700; margin: 10px 0 16px; color: #7A1C42; }
 .card .btn { width: 100%; text-decoration: none; }
 .qrlink { display: block; width: max-content; margin: 18px auto 4px; border-radius: 18px; }
 .card .qr { display: block; }

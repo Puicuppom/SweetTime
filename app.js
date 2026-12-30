@@ -29,7 +29,7 @@ localStorage.removeItem('sb-fmbympgecspgqtnazrbm-auth-token');
 
 let me = null;         // { id, owner, nick, partner }
 let dates = [], coupons = [], notices = [], loaded = false;
-let tab = 'upcoming', view = 'dates';
+let tab = 'upcoming', ctab = 'theirs', view = 'dates', lastOwner = null;
 
 // ---------- ตัวช่วย ----------
 // ใส่ข้อความผ่าน textContent เสมอ ข้อความที่พิมพ์จึงกลายเป็นโค้ดไม่ได้
@@ -178,10 +178,13 @@ async function enter(user, owner) {
   me = { id: user.id, email: user.email, owner, nick, partner: nick === 'Pui' ? 'Noon' : 'Pui' };
   const cached = await vault.get('data').catch(() => null);
   if (cached) { ({ dates, coupons, notices = [] } = cached); loaded = true; }
-  $('hello').textContent = `สวัสดี ${nick}`;
-  $('h-partner').textContent = `คูปองจาก ${me.partner}`;
-  $('h-mine').textContent = `คูปองที่ให้ ${me.partner}`;
-  view = 'dates'; tab = 'upcoming';
+  $('h-partner').textContent = `จาก ${me.partner}`;
+  $('h-mine').textContent = `ให้ ${me.partner}`;
+  $('me-nick').textContent = nick; $('me-mail').textContent = user.email;
+  $('me-art').replaceChildren(svgUse('#m-' + nick.toLowerCase()));
+  // ล็อกทุกครั้งที่สลับแอป กลับเข้ามาจึงควรอยู่หน้าเดิม
+  if (lastOwner !== owner) { view = 'dates'; tab = 'upcoming'; ctab = 'theirs'; }
+  lastOwner = owner;
   if (goTo) { route(goTo); goTo = null; }
   render();
   $('app').hidden = false; scrollTo(0, 0);
@@ -286,22 +289,38 @@ function render() {
   document.querySelectorAll('[data-view]').forEach((b) => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('view-dates').hidden = view !== 'dates';
   $('view-coupons').hidden = view !== 'coupons';
-  $('add').setAttribute('aria-label', view === 'dates' ? 'สร้างนัดหมาย' : 'สร้างคูปอง');
+  $('view-bell').hidden = view !== 'bell';
+  $('view-settings').hidden = view !== 'settings';
+  $('hero').hidden = view !== 'dates';
+  $('hello').className = view === 'dates' ? '' : 'title';
+  $('hello').textContent = { dates: `สวัสดี ${me.nick}`, coupons: 'คูปองของเรา', bell: 'แจ้งเตือน', settings: 'ตั้งค่า' }[view];
+  $('partner-coupons').hidden = ctab !== 'theirs'; $('my-coupons').hidden = ctab !== 'mine';
+  const theirs = coupons.filter((c) => c.creator_name !== me.nick), mine = coupons.filter((c) => c.creator_name === me.nick);
+  document.querySelectorAll('[data-ctab]').forEach((b) => {
+    b.setAttribute('aria-pressed', b.dataset.ctab === ctab);
+    b.querySelector('b').textContent = loaded ? (b.dataset.ctab === 'mine' ? mine : theirs).filter((c) => !c.is_used).length : '';
+  });
   renderNext(g); renderBell();
   if (!loaded) {
     const box = () => failedLoad
       ? h('div', { class: 'empty' }, 'โหลดข้อมูลไม่ได้', h('br'), h('button', { class: 'btn quiet', type: 'button', on: () => { failedLoad = false; render(); load(); } }, 'ลองใหม่'))
       : h('div', { class: 'empty' }, 'กำลังโหลด…');
-    $('dates').replaceChildren(box()); $('partner-coupons').replaceChildren(box()); $('my-coupons').replaceChildren();
+    $('dates').replaceChildren(box()); $('partner-coupons').replaceChildren(box()); $('my-coupons').replaceChildren(box());
     return;
   }
-  const none = { upcoming: 'ยังไม่มีนัดที่ตอบรับแล้ว กดปุ่ม + เพื่อชวนไปเดต', pending: 'ไม่มีคำชวนที่รอตอบ', past: 'เดตที่ผ่านไปแล้วจะมาเก็บไว้ตรงนี้' };
+  const none = { upcoming: 'ยังไม่มีนัดเร็วๆ นี้', pending: 'ไม่มีคำชวนที่รอตอบ', past: 'เดตที่ผ่านไปแล้วจะมาเก็บไว้ตรงนี้' };
   $('dates').replaceChildren(...(g[tab].length ? g[tab].map(pass) : [empty(none[tab], tab === 'past' ? '#s-star' : tab === 'pending' ? '#s-flower' : '#s-hug')]));
-  const theirs = coupons.filter((c) => c.creator_name !== me.nick), mine = coupons.filter((c) => c.creator_name === me.nick);
-  $('partner-coupons').replaceChildren(...(theirs.length ? theirs.map((c) => couponCard(c, false)) : [empty(`ยังไม่มีคูปองจาก ${me.partner}`, '#m-' + me.partner.toLowerCase())]));
-  $('my-coupons').replaceChildren(...(mine.length ? mine.map((c) => couponCard(c, true)) : [empty(`กดปุ่ม + เพื่อสร้างคูปองให้ ${me.partner}`, '#s-cake')]));
+  // ใบที่พร้อมใช้อยู่บนสุด ใบที่ใช้แล้วพับเก็บไว้ด้านล่าง
+  const shelf = (box, list, own, none) => {
+    const was = $(box).querySelector('details')?.open, live = list.filter((c) => !c.is_used), used = list.filter((c) => c.is_used);
+    const old = used.length > 0 && h('details', { class: 'usedbox' }, h('summary', {}, `ใช้แล้ว ${used.length} ใบ`), h('div', { class: 'list' }, ...used.map((c) => couponCard(c, own))));
+    if (old && was) old.open = true;
+    $(box).replaceChildren(...(live.length ? live.map((c) => couponCard(c, own)) : [none]), ...(old ? [old] : []));
+  };
+  shelf('partner-coupons', theirs, false, empty(`ยังไม่มีคูปองจาก ${me.partner} ให้ใช้`, '#m-' + me.partner.toLowerCase()));
+  shelf('my-coupons', mine, true, empty(`ให้คูปอง ${me.partner} สักใบไหม`, '#s-lips', ['สร้างคูปอง', () => openCoupon()]));
 }
-const empty = (text, art) => h('div', { class: 'empty' }, svgUse(art, 'art'), h('p', {}, text));
+const empty = (text, art, act) => h('div', { class: 'empty' }, svgUse(art, 'art'), h('p', {}, text), act && h('button', { class: 'btn primary', type: 'button', on: act[1] }, act[0]));
 function countdown(d) {
   const now = new Date(), ms = d - now;
   const day = (x) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5;
@@ -393,11 +412,13 @@ async function accept(d, btn) {
   btn.disabled = false;
 }
 let onConfirm = null;
+function ask(title, text, ok, fn) {
+  $('cf-h').textContent = title; $('cf-p').textContent = text; $('cf-ok').textContent = ok;
+  onConfirm = fn; $('confirm-sheet').showModal();
+}
 function remove(table, row) {
-  $('cf-h').textContent = table === 'sweet_dates' ? 'ลบนัดหมายนี้ไหม' : 'ลบคูปองนี้ไหม';
-  $('cf-p').textContent = `“${row.title}” จะหายไปจากทั้งสองเครื่องและกู้คืนไม่ได้`;
-  onConfirm = async () => { if (await write(db.from(table).delete().eq('id', row.id))) { toast('ลบแล้ว'); await reload(); } };
-  $('confirm-sheet').showModal();
+  ask(table === 'sweet_dates' ? 'ลบนัดหมายนี้ไหม' : 'ลบคูปองนี้ไหม', `“${row.title}” จะหายไปจากทั้งสองเครื่องและกู้คืนไม่ได้`, 'ลบ',
+    async () => { if (await write(db.from(table).delete().eq('id', row.id))) { toast('ลบแล้ว'); await reload(); } });
 }
 $('cf-ok').onclick = async (e) => { e.target.disabled = true; await onConfirm?.(); e.target.disabled = false; if ($('confirm-sheet').open) $('confirm-sheet').close(); };
 
@@ -487,24 +508,31 @@ $('coupon-form').onsubmit = (e) => {
     const row = { title: $('c-title').value.trim(), description: $('c-desc').value.trim(), background_class: `${pick('th')}-${pick('st')}` };
     const q = editing ? db.from('sweet_coupons').update(row).eq('id', editing) : db.from('sweet_coupons').insert([{ creator_name: me.nick, ...row }]);
     if (!await write(q)) return;
-    $('coupon-sheet').close(); burst(); toast(editing ? 'บันทึกคูปองแล้ว' : `สร้างคูปองให้ ${me.partner} แล้ว`);
+    $('coupon-sheet').close(); view = 'coupons'; ctab = 'mine'; render(); burst(); toast(editing ? 'บันทึกคูปองแล้ว' : `สร้างคูปองให้ ${me.partner} แล้ว`);
     await reload();
   });
 };
 
 document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(); }; });
-document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => { view = b.dataset.view; render(); scrollTo(0, 0); }; });
-$('add').onclick = () => { if (view === 'dates') openDate(); else openCoupon(); };
+document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => go(b.dataset.view); });
+document.querySelectorAll('[data-ctab]').forEach((b) => { b.onclick = () => { ctab = b.dataset.ctab; render(); }; });
+function go(v) {
+  view = v; render(); scrollTo(0, 0);
+  if (v === 'bell') markRead();
+  if (v === 'settings') renderPush();
+}
+$('add').onclick = () => $('new-sheet').showModal();
+$('new-date').onclick = () => { $('new-sheet').close(); openDate(); };
+$('new-coupon').onclick = () => { $('new-sheet').close(); openCoupon(); };
 document.querySelectorAll('dialog').forEach((d) => {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 });
-$('open-settings').onclick = () => { renderPush(); $('settings-sheet').showModal(); };
 $('lock-now').onclick = lock;
-$('logout').onclick = async () => {
+$('logout').onclick = () => ask('ออกจากระบบไหม', 'ครั้งหน้าต้องใส่อีเมลกับรหัสผ่านใหม่ นัดหมายและคูปองยังอยู่ครบ', 'ออกจากระบบ', async () => {
   await pushStop().catch(console.warn);
   await db.auth.signOut({ scope: 'local' }).catch(() => {});
-  vault.wipe(); lock();
-};
+  lastOwner = null; vault.wipe(); lock();
+});
 // นับถอยหลังทุก 20 วินาที และย้ายนัดที่เลยเวลาไปแท็บความทรงจำ
 let shown = '';
 let beat = 0;
@@ -556,10 +584,10 @@ function openCoupon(c = null) {
 }
 
 // ---------- กล่องแจ้งเตือน ----------
-const NOTICE = { invite: ['#s-heart', 'dates', 'pending'], accepted: ['#s-hug', 'dates', 'upcoming'], coupon_new: ['#s-cake', 'coupons'], coupon_used: ['#s-star', 'dates', 'upcoming'], day_before: ['#s-flower', 'dates', 'upcoming'], soon: ['#s-boba', 'dates', 'upcoming'] };
+const NOTICE = { invite: ['#s-heart', 'dates', 'pending'], accepted: ['#s-hug', 'dates', 'upcoming'], coupon_new: ['#s-ribbon', 'coupons', 'theirs'], coupon_used: ['#s-lips', 'dates', 'upcoming'], day_before: ['#s-moon', 'dates', 'upcoming'], soon: ['#s-candle', 'dates', 'upcoming'] };
 let goTo = NOTICE[location.hash.slice(1)] ? location.hash.slice(1) : null;
 if (location.hash) history.replaceState(null, '', location.pathname);
-function route(kind) { const n = NOTICE[kind]; if (n) { view = n[1]; if (n[2]) tab = n[2]; } }
+function route(kind) { const n = NOTICE[kind]; if (n) { view = n[1]; if (n[1] === 'coupons') ctab = n[2]; else tab = n[2]; } }
 function ago(s) {
   const m = Math.max(0, Math.round((Date.now() - new Date(s)) / 6e4));
   return m < 1 ? 'เมื่อกี้' : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.floor(m / 60)} ชั่วโมงที่แล้ว` : `${Math.floor(m / 1440)} วันที่แล้ว`;
@@ -567,18 +595,17 @@ function ago(s) {
 function renderBell() {
   const n = notices.filter((x) => !x.read_at).length;
   $('bell-n').hidden = !n; $('bell-n').textContent = n > 9 ? '9+' : n;
-  $('open-bell').setAttribute('aria-label', n ? `แจ้งเตือน ยังไม่อ่าน ${n} รายการ` : 'แจ้งเตือน');
-  $('notices').replaceChildren(...(notices.length ? notices.map((x) => h('button', { class: `notice ${x.read_at ? '' : 'new'}`, type: 'button', on: () => { $('bell-sheet').close(); route(x.kind); render(); scrollTo(0, 0); } },
-    svgUse(NOTICE[x.kind]?.[0] ?? '#s-heart'), h('span', {}, h('strong', {}, x.title), h('span', {}, x.body), h('small', {}, ago(x.created_at))))) : [empty('ยังไม่มีแจ้งเตือน', '#s-flower')]));
+  $('bell-n').setAttribute('aria-label', `ยังไม่อ่าน ${n} รายการ`);
+  $('notices').replaceChildren(...(notices.length ? notices.map((x) => h('button', { class: `notice ${x.read_at ? '' : 'new'}`, type: 'button', on: () => { route(x.kind); render(); scrollTo(0, 0); } },
+    svgUse(NOTICE[x.kind]?.[0] ?? '#s-heart'), h('span', {}, h('strong', {}, x.title), h('span', {}, x.body), h('small', {}, ago(x.created_at))))) : [empty('ยังไม่มีแจ้งเตือน', '#s-moon')]));
 }
-$('open-bell').onclick = async () => {
-  $('bell-sheet').showModal();
+async function markRead() {
   const ids = notices.filter((x) => !x.read_at).map((x) => x.id);
   if (!ids.length) return;
   const read_at = new Date().toISOString();
   const { error } = await db.from('sweet_notices').update({ read_at }).in('id', ids);
   if (!error) { notices.forEach((x) => { x.read_at ??= read_at; }); $('bell-n').hidden = true; }
-};
+}
 
 // ---------- แจ้งเตือนเข้าเครื่อง (Web Push) ----------
 const PUSH_FN = SUPABASE_URL + '/functions/v1/sweet-push';
@@ -654,8 +681,8 @@ async function syncPush() {
 }
 async function renderPush() {
   const on = pushOn();
-  $('push-toggle').hidden = !canPush; $('push-toggle').textContent = on ? 'ปิด' : 'เปิด';
-  $('push-note').textContent = on ? 'เตือนเมื่อมีคนชวนเดตหรือใช้คูปอง คืนก่อนวันเดต และ 2 ชั่วโมงก่อนนัด'
+  $('push-toggle').hidden = !canPush; $('push-toggle').setAttribute('aria-checked', on);
+  $('push-note').textContent = on ? 'เมื่อมีคำชวน มีคนใช้คูปอง และก่อนวันเดต'
     : canPush ? 'ปิดอยู่' : iOS ? 'ติดตั้งแอปลงหน้าจอโฮมก่อน จึงเปิดแจ้งเตือนได้' : 'เบราว์เซอร์นี้ไม่รองรับ';
   $('hide-row').hidden = !on; $('hide-text').checked = localStorage.getItem(HIDE) === '1';
 const saved = localStorage.getItem(PUSH), perm = canPush ? Notification.permission : 'denied';
@@ -716,7 +743,7 @@ renderInstall();
 // ---------- แชร์แอป ----------
 // ส่งแค่ลิงก์สั้นๆ แชตจะแสดงเป็นรูป QR ที่แตะได้ ส่วนปุ่มในการ์ดเชิญจะพาออกจาก LINE ไปเบราว์เซอร์ที่ติดตั้งแอปได้
 const INVITE_URL = 'https://puicuppom.github.io/SweetTime/invite';
-$('open-share').onclick = () => { $('settings-sheet').close(); $('share-sheet').showModal(); };
+$('open-share').onclick = () => $('share-sheet').showModal();
 $('send-link').onclick = async () => {
   try {
     if (navigator.share) return await navigator.share({ url: INVITE_URL });
