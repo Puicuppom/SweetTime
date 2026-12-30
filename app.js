@@ -95,12 +95,14 @@ function lock() {
 }
 
 let scanning = false, joining = null;   // joining = ผู้ที่ใส่รหัสผ่านแล้วแต่ยังไม่ได้ผูกลายนิ้วมือ
-$('scan-btn').onclick = async () => {
+async function scan(auto) {
   if (scanning) return;
   scanning = true; $('scan-btn').classList.add('busy');
+  let passed = false;
   try {
     if (lockMode === 'setup') { await setup(); return; }
     await vault.unlock();
+    passed = true;
     const raw = await vault.get(SESSION);
     const s = JSON.parse(raw);
     const owner = await vault.sha256(s.user.email.trim().toLowerCase());
@@ -110,15 +112,26 @@ $('scan-btn').onclick = async () => {
   } catch (e) {
     console.warn(e.name, e.message);
     vault.close();
-    if (e.name === 'NotAllowedError') $('scan-hint').textContent = 'ยังไม่ได้สแกน แตะหัวใจเพื่อลองอีกครั้ง';
+    if (e.name === 'NotAllowedError') $('scan-hint').textContent = auto ? 'แตะหัวใจ แล้วสแกนลายนิ้วมือ' : 'ยังไม่ได้สแกน แตะหัวใจเพื่อลองอีกครั้ง';
     else if (lockMode === 'setup') $('scan-hint').textContent = 'ผูกลายนิ้วมือไม่สำเร็จ แตะหัวใจเพื่อลองอีกครั้ง';
+    else if (!passed && e.message !== 'no-key') $('scan-hint').textContent = 'เปิดหน้าต่างสแกนไม่ได้ แตะหัวใจเพื่อลองอีกครั้ง';
     else {
       // กุญแจในเครื่องเสียหายจนเปิดไม่ได้แล้ว: ล้างแล้วตั้งค่าเครื่องใหม่
       locked = true; mem.clear(); await vault.forget();
       showLock('password', 'ข้อมูลในเครื่องเปิดไม่ได้ เข้าสู่ระบบเพื่อตั้งค่าใหม่');
     }
   } finally { scanning = false; $('scan-btn').classList.remove('busy'); }
-};
+}
+$('scan-btn').onclick = () => scan(false);
+
+// เปิดหน้าต่างสแกนให้เองเมื่อเปิดแอปหรือกลับเข้ามา ถ้ายกเลิกหรือเบราว์เซอร์ไม่ยอม ให้แตะหัวใจแทน
+async function autoScan() {
+  const ready = () => !me && !scanning && !document.hidden && lockMode === 'scan' && canScan();
+  if (!ready()) return;
+  // เบราว์เซอร์ปฏิเสธการสแกนถ้าหน้ายังไม่ได้โฟกัส ซึ่งมักช้ากว่าตอนหน้าเริ่มแสดงเล็กน้อย
+  for (let i = 0; i < 20 && !document.hasFocus(); i++) await new Promise((ok) => setTimeout(ok, 100));
+  if (ready() && document.hasFocus()) scan(true);
+}
 $('show-pw').onclick = () => {
   const on = $('password').type === 'password';
   $('password').type = on ? 'text' : 'password';
@@ -203,12 +216,14 @@ async function setup() {
 }
 
 // ---------- ออกจากแอปแล้วกลับมา ต้องสแกนใหม่ทุกครั้ง ----------
+let ownPrompt = false;  // หน้าต่างสแกนของเครื่องเองอาจทำให้หน้าถูกซ่อน ต้องไม่นับเป็นการออกจากแอป มิฉะนั้นกดยกเลิกแล้วจะเด้งซ้ำไม่จบ
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (me) $('cover').hidden = false; return; }
+  if (document.hidden) { ownPrompt = scanning; if (me) $('cover').hidden = false; return; }
   if (me) lock();
   $('cover').hidden = true;
+  if (!ownPrompt) autoScan();
 });
-addEventListener('pageshow', (e) => { if (e.persisted && me) lock(); });
+addEventListener('pageshow', (e) => { if (e.persisted) { if (me) lock(); autoScan(); } });
 
 // ---------- ข้อมูล ----------
 let loading = null;
@@ -713,3 +728,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-work
 
 // เปิดแอปมาต้องยืนยันตัวตนก่อนเสมอ ไม่เข้าให้อัตโนมัติ
 showLock(canScan() ? 'scan' : 'password');
+autoScan();
