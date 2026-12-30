@@ -83,17 +83,31 @@
 </div>
 
 <dialog id="date-sheet" aria-labelledby="date-h"><form id="date-form">
-  <h2 id="date-h">ชวนไปเดต</h2>
-  <label for="title">ไปทำอะไรกัน</label>
-  <input id="title" maxlength="120" placeholder="เช่น กินข้าว ดูหนัง" required>
-  <label for="when">วันและเวลา</label>
-  <input id="when" type="datetime-local" required>
-  <div id="coupon-pick" hidden>
-    <label for="coupon">ใช้คูปองด้วยไหม</label>
-    <select id="coupon"></select>
-    <p class="note">ใช้คูปองแล้ว นัดนี้จะตอบรับให้ทันที</p>
+  <div id="d-top" class="dtop">
+    <div class="clouds" aria-hidden="true"><svg class="cl c1"><use href="#cloud"/></svg><svg class="cl c2"><use href="#cloud"/></svg></div>
+    <div id="d-duo" class="duo mini" aria-hidden="true"><svg class="puff pui"><use href="#m-pui"/></svg><svg class="puff noon"><use href="#m-noon"/></svg></div>
+    <h2 id="date-h"></h2>
+    <div id="d-coupon" class="preview" aria-hidden="true" hidden></div>
   </div>
-  <div class="row"><button type="button" class="btn quiet" data-close>ยกเลิก</button><button class="btn primary" type="submit">ส่งคำชวน</button></div>
+  <div class="dbody">
+    <div id="d-what">
+      <label for="title" id="title-l"></label>
+      <input id="title" maxlength="120" placeholder="เช่น กินข้าว ดูหนัง" autocomplete="off" required>
+      <div id="d-ideas" class="chips" role="group" aria-label="ไอเดียเดต"></div>
+    </div>
+    <label for="d-date">วันไหนดี</label>
+    <div id="d-days" class="quick" role="group" aria-label="เลือกวันเร็วๆ"></div>
+    <input id="d-date" type="date" required>
+    <label for="d-time">กี่โมงดี</label>
+    <div id="d-times" class="quick" role="group" aria-label="เลือกเวลาเร็วๆ"></div>
+    <input id="d-time" type="time" required>
+    <div id="coupon-pick" hidden>
+      <label for="coupon">ใช้คูปองด้วยไหม</label>
+      <select id="coupon"></select>
+    </div>
+    <div id="d-sum" class="dsum" role="status"></div>
+    <div class="row"><button type="button" class="btn quiet" data-close>ยกเลิก</button><button id="d-send" class="btn primary" type="submit"></button></div>
+  </div>
 </form></dialog>
 
 <dialog id="coupon-sheet" aria-labelledby="coupon-h"><form id="coupon-form">

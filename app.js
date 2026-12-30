@@ -386,14 +386,60 @@ function remove(table, row) {
 }
 $('cf-ok').onclick = async (e) => { e.target.disabled = true; await onConfirm?.(); e.target.disabled = false; if ($('confirm-sheet').open) $('confirm-sheet').close(); };
 
+// ---------- ฟอร์มนัด (ชวนเดต และใช้คูปอง) ----------
+const two = (n) => String(n).padStart(2, '0');
+const isoDay = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+const DATE_IDEAS = [['กินข้าวด้วยกัน', 'heart'], ['ไปคาเฟ่', 'boba'], ['ดูหนัง', 'star'], ['กินของหวาน', 'cake'], ['ไปเดินเล่น', 'flower'], ['อยู่บ้านกอดกัน', 'hug']];
+let using = null;      // คูปองที่กำลังจะใช้
+function quickDays() {
+  const now = new Date(), at = (n) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+  const list = [['วันนี้', at(0)], ['พรุ่งนี้', at(1)]];
+  for (const [name, dow] of [['เสาร์นี้', 6], ['อาทิตย์นี้', 0]]) {
+    const n = (dow - now.getDay() + 7) % 7;
+    if (n > 1) list.push([name, at(n)]);
+  }
+  return list.sort((a, b) => a[1] - b[1]).map(([name, d]) => [name, isoDay(d)]);
+}
+const chips = (box, list, input) => $(box).replaceChildren(...list.map(([name, v]) => h('button', { type: 'button', 'data-v': v, on: () => { $(input).value = v; dateSync(); } }, name)));
+function dateSync() {
+  for (const [box, input] of [['d-days', 'd-date'], ['d-times', 'd-time']]) for (const b of $(box).children) b.setAttribute('aria-pressed', b.dataset.v === $(input).value);
+  const day = $('d-date').value, at = day && $('d-time').value && parse(`${day}T${$('d-time').value}`);
+  $('d-sum').hidden = !at;
+  if (!at) return;
+  $('d-sum').replaceChildren(svgUse('#s-' + (using ? look(using).st : 'heart')), h('p', {}, h('strong', {}, h('span', {}, fullDate(at)), ' ', h('span', {}, time(at))),
+    h('span', {}, at < new Date() ? 'เวลานี้ผ่านไปแล้วนะ' : `${countdown(at)} เจอกันกับ ${me.partner}`)));
+}
+function setCoupon(c) {
+  using = c;
+  const night = !!c && isNight(c);
+  $('d-top').classList.toggle('dark', night);
+  $('d-duo').hidden = !!c; $('d-coupon').hidden = !c; $('d-ideas').hidden = !!c;
+  $('d-coupon').replaceChildren(...(c ? [h('div', { class: `coupon th-${look(c).th} ${night ? 'night' : ''}` }, h('div', { class: 'face front' }, ...couponFace(c, 'กำลังจะใช้ใบนี้')))] : []));
+  $('date-h').textContent = c ? 'ใช้คูปอง' : `ชวน ${me.partner} ไปเดต`;
+  $('title-l').textContent = c ? 'ชื่อนัด' : 'ไปทำอะไรกัน';
+  $('d-send').textContent = c ? 'ใช้คูปองเลย' : 'ส่งคำชวน';
+  chips('d-times', night ? [['หัวค่ำ', '20:00'], ['สามทุ่ม', '21:00'], ['สี่ทุ่ม', '22:00'], ['ห้าทุ่ม', '23:00']] : [['เช้า', '10:00'], ['บ่าย', '14:00'], ['เย็น', '18:00'], ['ค่ำ', '20:00']], 'd-time');
+  dateSync();
+}
+const couponTitle = (c) => (isNight(c) ? 'นัดลับของเรา' : c.title);
 function openDate(couponId) {
   $('date-form').reset();
   const ready = coupons.filter((c) => c.creator_name === me.partner && !c.is_used);
-  $('coupon-pick').hidden = !ready.length;
-  $('coupon').replaceChildren(h('option', { value: '' }, 'ไม่ใช้คูปอง'), ...ready.map((c) => h('option', { value: c.id }, c.title)));
-  if (couponId != null) { $('coupon').value = String(couponId); const c = ready.find((x) => x.id === couponId); $('title').value = !c ? '' : isNight(c) ? 'นัดลับของเรา' : c.title; }
-  $('date-sheet').showModal();
+  const c = ready.find((x) => x.id === couponId) ?? null;
+  $('coupon-pick').hidden = !!c || !ready.length;
+  $('coupon').replaceChildren(h('option', { value: '' }, 'ไม่ใช้คูปอง'), ...ready.map((x) => h('option', { value: x.id }, x.title)));
+  if (c) { $('coupon').value = String(c.id); $('title').value = couponTitle(c); }
+  $('d-ideas').replaceChildren(...DATE_IDEAS.map(([name, st]) => h('button', { class: 'chip pic', type: 'button', on: () => { $('title').value = name; } }, svgUse('#s-' + st), name)));
+  chips('d-days', quickDays(), 'd-date');
+  setCoupon(c);
+  $('date-sheet').showModal(); $('date-sheet').scrollTop = 0;
 }
+$('coupon').onchange = () => {
+  const old = using, c = coupons.find((x) => String(x.id) === $('coupon').value) ?? null;
+  if (c && (!$('title').value || (old && $('title').value === couponTitle(old)))) $('title').value = couponTitle(c);
+  setCoupon(c);
+};
+$('d-date').oninput = dateSync; $('d-time').oninput = dateSync;
 async function busy(form, fn) {
   const b = form.querySelector('[type=submit]');
   if (b.disabled) return;
@@ -405,7 +451,7 @@ $('date-form').onsubmit = (e) => {
   busy(e.target, async () => {
     const cid = $('coupon').value;
     const ok = await write(db.from('sweet_dates').insert([{
-      creator_id: me.id, creator_name: me.nick, title: $('title').value.trim(), event_datetime: $('when').value,
+      creator_id: me.id, creator_name: me.nick, title: $('title').value.trim(), event_datetime: `${$('d-date').value}T${$('d-time').value}`,
       invitee_id: USER_IDS[me.partner], status: cid ? 'accepted' : 'pending',
     }]));
     if (!ok) return;
@@ -599,6 +645,16 @@ async function renderPush() {
 const saved = localStorage.getItem(PUSH), perm = canPush ? Notification.permission : 'denied';
   // saved แต่ยังถามอยู่ = เบราว์เซอร์ลืมการอนุญาต หรือเชื่อมต่อไม่ผ่าน บอกสาเหตุแทนการถามซ้ำเฉยๆ
   const why = pushErr || (saved && perm === 'default' ? 'มือถือยังไม่ได้จำการอนุญาต กดอนุญาตอีกครั้ง (PERM)' : '');
+  // ตัวที่ติดตั้งก่อนปรับใหม่เปิดที่ index.html และเป็นคนละแอปในสายตาของ Android จึงไม่อัปเดตและจำสิทธิ์แจ้งเตือนไม่ได้
+  const old = standalone && location.pathname.endsWith('/index.html');
+  $('ask-yes').hidden = old; $('ask-no').hidden = old;
+  if (old) {
+    $('ask-title').textContent = 'แอปที่ติดตั้งเป็นตัวเก่า';
+    $('ask-text').textContent = 'ลบแอปนี้ออก แล้วเปิด puicuppom.github.io/SweetTime ใน Chrome เพื่อติดตั้งใหม่ แจ้งเตือนจึงจะทำงาน';
+    $('ask-push').hidden = false; $('push-toggle').hidden = true;
+    $('push-note').textContent = 'ติดตั้งแอปใหม่ก่อน จึงเปิดแจ้งเตือนได้';
+    return;
+  }
   $('ask-title').textContent = why ? 'แจ้งเตือนยังไม่ทำงาน' : 'เปิดแจ้งเตือนไหม';
   $('ask-text').textContent = why || 'รู้ทันทีเมื่อมีคนชวนเดตหรือใช้คูปอง และเตือนก่อนวันเดต';
   $('ask-yes').textContent = why ? 'ลองใหม่' : 'เปิดแจ้งเตือน';
