@@ -88,6 +88,7 @@ function lock() {
   db.auth.stopAutoRefresh();
   dates = []; coupons = []; notices = [];
   for (const id of ['dates', 'partner-coupons', 'my-coupons', 'next', 'hello', 'notices']) $(id).replaceChildren();
+  endUse?.();
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   $('password').value = '';
   showLock(canScan() ? 'scan' : 'password');
@@ -336,6 +337,20 @@ const couponFace = (c, foot) => [
   h('span', { class: 'words' }, h('small', { class: 'from' }, `จาก ${c.creator_name}`), h('span', { class: 'big' }, c.title), h('small', {}, foot)),
   c.is_used && h('span', { class: 'stamp', 'aria-hidden': 'true' }, 'ใช้แล้ว'),
 ].filter(Boolean);
+// ใช้คูปอง: ประทับตรา แล้วฉีกออกเป็นสองส่วน
+let endUse = null;
+function playUse(c) {
+  endUse?.();
+  return new Promise((done) => {
+    const half = (side) => h('div', { class: `half ${side}` }, h('div', { class: `coupon th-${look(c).th} ${isNight(c) ? 'night' : ''}` },
+      h('div', { class: 'face front' }, ...couponFace({ ...c, is_used: false }, 'ใช้คูปองแล้ว')), h('span', { class: 'slam' }, 'ใช้แล้ว')));
+    const ticket = h('div', { class: 'ticket' }, half('left'), half('right'));
+    const box = h('div', { class: `usefx ${isNight(c) ? 'dark' : ''}`, 'aria-hidden': 'true', on: () => endUse?.() }, ticket);
+    const timers = [setTimeout(() => { navigator.vibrate?.(40); burst(ticket, 22); }, 850), setTimeout(() => burst(ticket, 60), 1650), setTimeout(() => endUse?.(), 2700)];
+    endUse = () => { endUse = null; timers.forEach(clearTimeout); box.remove(); done(); };
+    document.body.append(box);
+  });
+}
 function couponCard(c, mine) {
   const card = h('article', { class: `coupon th-${look(c).th} ${isNight(c) ? 'night' : ''} ${c.is_used ? 'used' : ''}` });
   const turn = () => {
@@ -344,12 +359,13 @@ function couponCard(c, mine) {
     (on ? back.querySelector('button') : front).focus({ preventScroll: true });
   };
   const front = h('button', { class: 'face front', type: 'button', on: turn }, ...couponFace(c, c.is_used ? 'ใช้แล้ว' : 'แตะเพื่อดูรายละเอียด'));
-  const back = h('div', { class: 'face back' }, h('p', {}, c.description || ''),
-    h('div', { class: 'acts' },
-      h('button', { class: 'btn small', type: 'button', on: turn }, 'พลิกกลับ'),
+  const text = h('button', { class: 'desc', type: 'button', 'aria-label': `${c.description || c.title} แตะเพื่อพลิกกลับ` }, c.description || '');
+  // แตะตรงไหนของด้านหลังก็พลิกกลับ ยกเว้นปุ่มที่มีหน้าที่ของตัวเอง
+  const back = h('div', { class: 'face back', on: (e) => { if (!e.target.closest('.acts button')) turn(); } }, text,
+    (mine || !c.is_used) && h('div', { class: 'acts' },
       mine && !c.is_used && h('button', { class: 'btn small', type: 'button', on: () => openCoupon(c) }, 'แก้ไข'),
-      !mine && !c.is_used && h('button', { class: 'btn primary', type: 'button', on: () => openDate(c.id) }, 'ใช้คูปองนี้'),
-      h('button', { class: 'bin', type: 'button', 'aria-label': `ลบคูปอง ${c.title}`, on: () => remove('sweet_coupons', c) }, icon('trash'))));
+      !mine && h('button', { class: 'btn primary use', type: 'button', on: () => openDate(c.id) }, 'ใช้คูปองนี้'),
+      mine && h('button', { class: 'bin', type: 'button', 'aria-label': `ลบคูปอง ${c.title}`, on: () => remove('sweet_coupons', c) }, icon('trash'))));
   back.inert = true;
   card.append(h('div', { class: 'flip' }, front, back));
   return card;
@@ -394,9 +410,13 @@ $('date-form').onsubmit = (e) => {
     }]));
     if (!ok) return;
     const used = !cid || await write(db.from('sweet_coupons').update({ is_used: true, used_at: new Date().toISOString() }).eq('id', cid));
+    const c = cid && used && coupons.find((x) => String(x.id) === cid);
     $('date-sheet').close();
+    if (c) await playUse(c);
+    if (!me) return;
     view = 'dates'; tab = cid ? 'upcoming' : 'pending';
-    burst(); toast(!used ? 'สร้างนัดแล้ว แต่คูปองยังไม่ถูกตัด' : cid ? 'ใช้คูปองแล้ว นัดเรียบร้อย' : `ส่งคำชวนให้ ${me.partner} แล้ว`);
+    if (!c) burst();
+    toast(!used ? 'สร้างนัดแล้ว แต่คูปองยังไม่ถูกตัด' : cid ? 'ใช้คูปองแล้ว นัดเรียบร้อย' : `ส่งคำชวนให้ ${me.partner} แล้ว`);
     await reload();
   });
 };
@@ -444,7 +464,7 @@ function preview() {
 $('coupon-form').addEventListener('input', preview);
 const IDEAS = {
   sweet: [['นวดหลัง 30 นาที', 'นวดให้จนกว่าจะหายเมื่อย', 'star', 'lilac'], ['เลี้ยงชานม 1 แก้ว', 'เลือกร้านและท็อปปิ้งได้ตามใจ', 'boba', 'peach'], ['กอด 10 นาที', 'ขอกอดได้ทุกที่ทุกเวลา', 'hug', 'berry'], ['ล้างจานแทน', 'วันไหนขี้เกียจ ยื่นใบนี้ได้เลย', 'flower', 'mint'], ['ตามใจ 1 วัน', 'อยากทำอะไร อยากกินอะไร ว่ามาเลย', 'cake', 'butter']],
-  night: [['จูบแบบไม่รีบ 5 นาที', 'ห้ามหยุดก่อนหมดเวลา ต่อเวลาได้ถ้าใจอ่อน', 'lips', 'wine'], ['นวดน้ำมันทั้งตัว', 'เปิดเพลงเบาๆ มืออุ่นๆ แล้วปล่อยให้เป็นหน้าที่ของฉัน', 'oil', 'fuchsia'], ['คืนนี้ตามใจเธอ', 'อยากให้ทำอะไร กระซิบบอกมาได้เลย', 'moon', 'midnight'], ['ปิดไฟ เปิดเทียน', 'มีแค่แสงเทียน เพลงช้า กับเราสองคน', 'candle', 'wine'], ['ใส่ชุดที่เธอเลือก', 'เลือกมาได้หนึ่งชุด แล้วรอดูที่ห้องนอน', 'ribbon', 'noir'], ['อาบน้ำด้วยกัน', 'ถูหลังให้ฟรี ส่วนอื่นค่อยตกลงกัน', 'oil', 'midnight'], ['ห้ามรบกวนถึงเช้า', 'ปิดมือถือ ล็อกประตู คืนนี้เป็นของเรา', 'door', 'noir'], ['ขอต่ออีกรอบ', 'ใช้ได้ทันที ห้ามอ้างว่าง่วง', 'lips', 'fuchsia']],
+  night: [['จูบแบบไม่รีบ 5 นาที', 'ห้ามหยุดก่อนหมดเวลา ต่อเวลาได้ถ้าใจอ่อน', 'lips', 'wine'], ['นวดน้ำมันทั้งตัว', 'เปิดเพลงเบาๆ มืออุ่นๆ แล้วปล่อยให้เป็นหน้าที่ของฉัน', 'oil', 'fuchsia'], ['คืนนี้ตามใจเธอ', 'อยากให้ทำอะไร กระซิบบอกมาได้เลย', 'moon', 'midnight'], ['ปิดไฟ เปิดเทียน', 'มีแค่แสงเทียน เพลงช้า กับเราสองคน', 'candle', 'wine'], ['ใส่ชุดที่เธอเลือก', 'เลือกมาได้หนึ่งชุด แล้วรอดูที่ห้องนอน', 'ribbon', 'noir'], ['อาบน้ำด้วยกัน', 'ถูหลังให้ฟรี ส่วนอื่นค่อยตกลงกัน', 'oil', 'midnight'], ['สะกิดได้จนกว่าจะเช้า', 'สะกิดกี่ครั้งก็ได้ ห้ามแกล้งหลับ ใช้ได้ถึงพระอาทิตย์ขึ้น', 'moon', 'noir'], ['ขอต่ออีกรอบ', 'ใช้ได้ทันที ห้ามอ้างว่าง่วง', 'lips', 'fuchsia']],
 };
 let mood = 'night', editing = null;
 function setMood(m, keep) {
