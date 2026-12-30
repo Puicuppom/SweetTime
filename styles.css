@@ -72,9 +72,9 @@ dialog .link { display: block; width: 100%; margin-top: 6px; }
 .getapp p { font-size: .92rem; }
 .getapp .btn { flex: 1 1 100%; }
 .share { text-align: center; }
-.invcard { display: block; width: min(250px, 66vw); height: auto; margin: 14px auto 4px; border-radius: 26px; box-shadow: 0 0 0 3px var(--line), 0 10px 26px #d92d6333; animation: pop-in .5s var(--boing); }
-.share .url { display: inline-grid; place-items: center; min-height: 44px; padding: 0 16px; font-weight: 600; color: #C21F55; text-underline-offset: 4px; }
-.share .wide { width: 100%; }
+.invcard { display: block; width: 100%; height: auto; border-radius: 26px; box-shadow: 0 0 0 3px var(--line), 0 10px 26px #d92d6333; animation: pop-in .5s var(--boing); }
+.invlink { display: block; margin: 16px 3px 12px; border-radius: 26px; }
+.share .wide { width: 100%; margin-top: 14px; }
 .share .row { margin: 10px 0 0; }
 
 /* ---------- ฟอร์ม ---------- */

@@ -700,7 +700,7 @@ renderInstall();
 
 // ---------- แชร์แอป ----------
 // openExternalBrowser=1 ทำให้ LINE เปิดลิงก์ในเบราว์เซอร์ของเครื่อง ซึ่งติดตั้งแอปได้
-const INVITE_URL = 'https://puicuppom.github.io/SweetTime/invite.html?openExternalBrowser=1';
+const INVITE_URL = 'https://puicuppom.github.io/SweetTime/invite.html?openExternalBrowser=1&v=2';
 let cardFile = null;   // โหลดรูปไว้ก่อน เพราะหน้าต่างแชร์ต้องเปิดทันทีหลังแตะ
 $('open-share').onclick = async () => {
   $('settings-sheet').close();
@@ -722,7 +722,7 @@ $('send-card').onclick = async () => {
 };
 $('copy-link').onclick = async () => {
   try { await navigator.clipboard.writeText(INVITE_URL); toast('คัดลอกลิงก์การ์ดเชิญแล้ว'); }
-  catch { toast('คัดลอกไม่ได้ ใช้ส่งเป็นรูปแทน'); }
+  catch { toast('คัดลอกไม่ได้ ใช้ส่งรูปการ์ดแทน'); }
 };
 if (location.search) history.replaceState(null, '', location.pathname);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(console.warn);

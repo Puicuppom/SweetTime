@@ -7,7 +7,9 @@
 .msg { font-size: 1.1rem; margin-top: 6px; }
 .from { font-weight: 700; margin: 10px 0 16px; color: #8A2349; }
 .card .btn { width: 100%; text-decoration: none; }
-.card .qr { display: block; margin: 18px auto 4px; }
+.qrlink { display: block; width: max-content; margin: 18px auto 4px; border-radius: 18px; }
+.card .qr { display: block; }
+.qrlink:active { transform: scale(.95); }
 .card .duo { align-items: flex-end; }
 .card .puff { width: 100px; height: 98px; margin: 0 -10px; }
 .hrt { width: 34px; height: 33px; margin: 0 -12px 58px; z-index: 1; animation: beat 1.2s ease-in-out infinite alternate; }
