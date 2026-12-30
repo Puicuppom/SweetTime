@@ -582,7 +582,8 @@ async function subscribe() {
   if (!res.ok) throw fail(res.status === 404 ? 'ไม่พบฟังก์ชัน sweet-push' : res.status === 401 ? 'ฟังก์ชัน sweet-push ไม่รับกุญแจของแอป' : 'sweet-push อ่านฐานข้อมูลไม่ได้ ตรวจว่ารัน SQL แจ้งเตือนแล้ว', res.status);
   const { publicKey } = await res.json();
   const want = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-  const reg = await navigator.serviceWorker.ready;
+  // ready ไม่ตอบกลับเลยถ้าตัวทำงานเบื้องหลังติดตั้งไม่ผ่าน จึงกำหนดเวลาไว้
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(fail('ตัวรับแจ้งเตือนในเครื่องยังไม่พร้อม', 'SW')), 15000))]);
   let sub = await reg.pushManager.getSubscription();
   const has = sub?.options?.applicationServerKey;
   if (sub && (!has || String(new Uint8Array(has)) !== String(want))) { await sub.unsubscribe(); sub = null; }
@@ -675,12 +676,39 @@ navigator.serviceWorker?.addEventListener('message', ({ data }) => {
 // ---------- PWA ----------
 let prompt = null;
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-if (!standalone && iOS) {
-  $('install-row').hidden = false; $('install').hidden = true;
-  $('install-note').textContent = 'กดปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”';
+// ลิงก์ที่เปิดในแอปแชตติดตั้งไม่ได้ ต้องออกไปเบราว์เซอร์จริงก่อน
+const inApp = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+function renderInstall() {
+  $('get-app').hidden = !!standalone; $('install-row').hidden = !!standalone;
+  $('get-btn').hidden = $('install').hidden = !prompt;
+  $('get-how').textContent = $('install-note').textContent = prompt ? 'เปิดเต็มจอเหมือนแอปทั่วไป'
+    : inApp ? `เปิดหน้านี้ใน ${iOS ? 'Safari' : 'Chrome'} ก่อน จึงติดตั้งได้`
+    : iOS ? 'กดปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”'
+    : 'กดเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มลงในหน้าจอหลัก”';
 }
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; $('install-row').hidden = false; $('install-note').textContent = 'เปิดเต็มจอเหมือนแอปทั่วไป'; });
-$('install').onclick = async () => { if (!prompt) return; prompt.prompt(); await prompt.userChoice; prompt = null; $('install-row').hidden = true; };
+async function install() {
+  if (!prompt) return;
+  const p = prompt; prompt = null;
+  p.prompt();
+  const { outcome } = await p.userChoice;
+  renderInstall();
+  if (outcome === 'accepted') toast('กำลังติดตั้ง แล้วเปิดจากไอคอนบนหน้าจอได้เลย');
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); prompt = e; renderInstall(); });
+$('install').onclick = install; $('get-btn').onclick = install;
+renderInstall();
+
+// ---------- แชร์แอป ----------
+// openExternalBrowser=1 ทำให้ LINE เปิดลิงก์ในเบราว์เซอร์ของเครื่อง ซึ่งติดตั้งแอปได้
+const SHARE_URL = 'https://puicuppom.github.io/SweetTime/?openExternalBrowser=1';
+$('open-share').onclick = () => { $('settings-sheet').close(); $('send-link').hidden = !navigator.share; $('share-sheet').showModal(); };
+$('send-link').onclick = () => navigator.share({ title: 'Sweet Times', text: 'ติดตั้งแอป Sweet Times กันนะ', url: SHARE_URL })
+  .catch((e) => { if (e.name !== 'AbortError') toast('เปิดหน้าส่งไม่ได้ ใช้คัดลอกลิงก์แทน'); });
+$('copy-link').onclick = async () => {
+  try { await navigator.clipboard.writeText(SHARE_URL); toast('คัดลอกลิงก์แล้ว'); }
+  catch { toast('คัดลอกไม่ได้ พิมพ์ลิงก์ใต้ QR แทน'); }
+};
+if (location.search) history.replaceState(null, '', location.pathname);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(console.warn);
 
 // เปิดแอปมาต้องยืนยันตัวตนก่อนเสมอ ไม่เข้าให้อัตโนมัติ

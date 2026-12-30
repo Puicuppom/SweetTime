@@ -66,6 +66,16 @@ h1, h2, h3 { line-height: 1.35; font-weight: 700; text-wrap: balance; }
 .link { min-height: 44px; padding: 8px 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 dialog .link { display: block; width: 100%; margin-top: 6px; }
 
+.getapp { width: 100%; max-width: 360px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; background: #ffffffd9; border-radius: 26px; }
+.getapp img { border-radius: 14px; }
+.getapp > div { flex: 1; min-width: 0; line-height: 1.5; }
+.getapp p { font-size: .92rem; }
+.getapp .btn { flex: 1 1 100%; }
+.share { text-align: center; }
+.share .qr { display: block; margin: 14px auto 8px; padding: 6px; border: 3px solid var(--line); border-radius: 28px; background: #fff; }
+.share .url { font-weight: 600; overflow-wrap: anywhere; }
+.share .row { margin: 16px 0 12px; }
+
 /* ---------- ฟอร์ม ---------- */
 label, legend { display: block; font-weight: 600; margin: 14px 0 6px; padding: 0; }
 input, select, textarea { width: 100%; min-height: 50px; padding: 11px 16px; border: 2px solid #E9A3B8; border-radius: 18px; background: #fff; }
