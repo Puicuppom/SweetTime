@@ -179,6 +179,8 @@ async function enter(user, owner) {
   setTimeout(() => { if (me) l.hidden = true; }, 1300);
   db.auth.startAutoRefresh();
   navigator.clearAppBadge?.().catch(() => {});
+  // เคยเปิดไว้ก่อนออกจากระบบ: เปิดต่อให้เองเมื่อคนเดิมกลับเข้ามา
+  if (!localStorage.getItem(PUSH) && localStorage.getItem(OWNER) === owner) localStorage.setItem(PUSH, 'want');
   load(); renderPush().then(syncPush);
   if (draft?.owner === owner) $(draft.sheet).showModal();
   draft = null;
@@ -499,12 +501,12 @@ $('open-bell').onclick = async () => {
 
 // ---------- แจ้งเตือนเข้าเครื่อง (Web Push) ----------
 const PUSH_FN = SUPABASE_URL + '/functions/v1/sweet-push';
-const PUSH = 'sweettimes.push', HIDE = 'sweettimes.push.hide', LATER = 'sweettimes.push.later';
+const PUSH = 'sweettimes.push', HIDE = 'sweettimes.push.hide', LATER = 'sweettimes.push.later', OWNER = 'sweettimes.push.owner';
 const iOS = /iPhone|iPad/.test(navigator.userAgent);
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 // ค่า PUSH: 'want' = อนุญาตแล้วแต่ยังลงทะเบียนไม่เสร็จ, '1' = เสร็จแล้ว
 // หน้าต่างขออนุญาตของ Android ทำให้แอปล็อกกลางคันได้ จึงจำไว้แล้วทำต่อให้เองหลังสแกนนิ้ว
-let pushErr = false;
+let pushErr = '';
 const pushOn = () => canPush && Notification.permission === 'granted' && localStorage.getItem(PUSH) === '1';
 // บอกให้ชัดว่าติดขั้นไหน พร้อมรหัสสั้นๆ สำหรับไล่ปัญหา
 const fail = (msg, code) => Object.assign(new Error(msg), { shown: `${msg} (${code})` });
@@ -528,12 +530,14 @@ async function subscribe() {
 async function finishPush() {
   const first = localStorage.getItem(PUSH) !== '1';
   try {
-    await subscribe();
-    pushErr = false; localStorage.setItem(PUSH, '1');
+    // เน็ตมือถือสะดุดตอนเพิ่งเปิดแอปได้บ่อย ลองซ้ำหนึ่งครั้งก่อนบอกว่าไม่สำเร็จ
+    await subscribe().catch(async (e) => { if (!me) throw e; await new Promise((ok) => setTimeout(ok, 2500)); if (!me) throw e; await subscribe(); });
+    if (!me) return;
+    pushErr = ''; localStorage.setItem(PUSH, '1'); localStorage.setItem(OWNER, me.owner);
     if (first && me) { burst(); toast('เปิดแจ้งเตือนแล้ว'); }
   } catch (e) {
     console.warn(e);
-    if (me && navigator.onLine) { pushErr = true; if (first) toast(e.shown || `เปิดแจ้งเตือนไม่สำเร็จ (${e.name})`, 9000); }
+    if (me && navigator.onLine) pushErr = e.shown || `เปิดแจ้งเตือนไม่สำเร็จ (${e.name})`;
   }
   if (me) renderPush();
 }
@@ -543,11 +547,12 @@ async function pushStart(btn) {
     if (await Notification.requestPermission() !== 'granted') { toast('ยังไม่ได้อนุญาต เปิดได้ในการตั้งค่าแจ้งเตือนของเครื่อง'); return; }
     if (localStorage.getItem(PUSH) !== '1') localStorage.setItem(PUSH, 'want');
     localStorage.removeItem(LATER);
+    pushErr = '';
     if (me) await finishPush();
   } finally { btn.disabled = false; }
 }
 async function pushStop() {
-  localStorage.removeItem(PUSH); pushErr = false;
+  localStorage.removeItem(PUSH); pushErr = '';
   if (!canPush) return;
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
   if (!sub) return;
@@ -571,13 +576,19 @@ async function renderPush() {
   $('push-note').textContent = on ? 'เตือนเมื่อมีคนชวนเดตหรือใช้คูปอง คืนก่อนวันเดต และ 2 ชั่วโมงก่อนนัด'
     : canPush ? 'ปิดอยู่' : iOS ? 'ติดตั้งแอปลงหน้าจอโฮมก่อน จึงเปิดแจ้งเตือนได้' : 'เบราว์เซอร์นี้ไม่รองรับ';
   $('hide-row').hidden = !on; $('hide-text').checked = localStorage.getItem(HIDE) === '1';
-  $('ask-push').hidden = on || (localStorage.getItem(PUSH) === 'want' && !pushErr) || !canPush || Notification.permission === 'denied' || !!localStorage.getItem(LATER);
+const saved = localStorage.getItem(PUSH), perm = canPush ? Notification.permission : 'denied';
+  // saved แต่ยังถามอยู่ = เบราว์เซอร์ลืมการอนุญาต หรือเชื่อมต่อไม่ผ่าน บอกสาเหตุแทนการถามซ้ำเฉยๆ
+  const why = pushErr || (saved && perm === 'default' ? 'มือถือยังไม่ได้จำการอนุญาต กดอนุญาตอีกครั้ง (PERM)' : '');
+  $('ask-title').textContent = why ? 'แจ้งเตือนยังไม่ทำงาน' : 'เปิดแจ้งเตือนไหม';
+  $('ask-text').textContent = why || 'รู้ทันทีเมื่อมีคนชวนเดตหรือใช้คูปอง และเตือนก่อนวันเดต';
+  $('ask-yes').textContent = why ? 'ลองใหม่' : 'เปิดแจ้งเตือน';
+  $('ask-push').hidden = !canPush || perm === 'denied' || !!localStorage.getItem(LATER) || (!why && (on || !!saved));
 }
 $('ask-yes').onclick = (e) => pushStart(e.currentTarget);
 $('ask-no').onclick = () => { localStorage.setItem(LATER, '1'); renderPush(); };
 $('push-toggle').onclick = async (e) => {
   if (!pushOn()) return pushStart(e.currentTarget);
-  await pushStop().catch(console.warn); localStorage.setItem(LATER, '1'); toast('ปิดแจ้งเตือนแล้ว'); renderPush();
+  await pushStop().catch(console.warn); localStorage.removeItem(OWNER); localStorage.setItem(LATER, '1'); toast('ปิดแจ้งเตือนแล้ว'); renderPush();
 };
 $('hide-text').onchange = (e) => { localStorage.setItem(HIDE, e.target.checked ? '1' : '0'); subscribe().catch((x) => { console.warn(x); toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'); }); };
 navigator.serviceWorker?.addEventListener('message', ({ data }) => {
