@@ -178,8 +178,8 @@ async function enter(user, owner) {
   me = { id: user.id, email: user.email, owner, nick, partner: nick === 'Pui' ? 'Noon' : 'Pui' };
   const cached = await vault.get('data').catch(() => null);
   if (cached) { ({ dates, coupons, notices = [] } = cached); loaded = true; }
-  $('h-partner').textContent = `จาก ${me.partner}`;
-  $('h-mine').textContent = `ให้ ${me.partner}`;
+  $('h-partner').textContent = 'สำหรับฉัน';
+  $('h-mine').textContent = 'สำหรับเธอ';
   $('me-nick').textContent = nick; $('me-mail').textContent = user.email;
   $('me-art').replaceChildren(svgUse('#m-' + nick.toLowerCase()));
   // ล็อกทุกครั้งที่สลับแอป กลับเข้ามาจึงควรอยู่หน้าเดิม
@@ -279,12 +279,14 @@ const groups = () => {
     past: dates.filter((d) => parse(d.event_datetime) < now).reverse(),
   };
 };
+// ป้ายจำนวนในแท็บ ไม่มีรายการก็ไม่ต้องโชว์เลข 0
+function count(btn, n) { const b = btn.querySelector('b'); b.textContent = n; b.hidden = !n; }
 function render() {
   if (!me) return;
   const g = groups();
   document.querySelectorAll('[data-tab]').forEach((b) => {
     b.setAttribute('aria-pressed', b.dataset.tab === tab);
-    b.querySelector('b').textContent = loaded ? g[b.dataset.tab].length : '';
+    count(b, loaded ? g[b.dataset.tab].length : 0);
   });
   document.querySelectorAll('[data-view]').forEach((b) => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('view-dates').hidden = view !== 'dates';
@@ -298,7 +300,7 @@ function render() {
   const theirs = coupons.filter((c) => c.creator_name !== me.nick), mine = coupons.filter((c) => c.creator_name === me.nick);
   document.querySelectorAll('[data-ctab]').forEach((b) => {
     b.setAttribute('aria-pressed', b.dataset.ctab === ctab);
-    b.querySelector('b').textContent = loaded ? (b.dataset.ctab === 'mine' ? mine : theirs).filter((c) => !c.is_used).length : '';
+    count(b, loaded ? (b.dataset.ctab === 'mine' ? mine : theirs).filter((c) => !c.is_used).length : 0);
   });
   renderNext(g); renderBell();
   if (!loaded) {
