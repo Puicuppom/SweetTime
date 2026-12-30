@@ -700,13 +700,29 @@ renderInstall();
 
 // ---------- แชร์แอป ----------
 // openExternalBrowser=1 ทำให้ LINE เปิดลิงก์ในเบราว์เซอร์ของเครื่อง ซึ่งติดตั้งแอปได้
-const SHARE_URL = 'https://puicuppom.github.io/SweetTime/?openExternalBrowser=1';
-$('open-share').onclick = () => { $('settings-sheet').close(); $('send-link').hidden = !navigator.share; $('share-sheet').showModal(); };
-$('send-link').onclick = () => navigator.share({ title: 'Sweet Times', text: 'ติดตั้งแอป Sweet Times กันนะ', url: SHARE_URL })
+const INVITE_URL = 'https://puicuppom.github.io/SweetTime/invite.html?openExternalBrowser=1';
+let cardFile = null;   // โหลดรูปไว้ก่อน เพราะหน้าต่างแชร์ต้องเปิดทันทีหลังแตะ
+$('open-share').onclick = async () => {
+  $('settings-sheet').close();
+  $('send-link').hidden = !navigator.share;
+  $('share-sheet').showModal();
+  if (!cardFile) try {
+    const res = await fetch('icons/invite-card.png');
+    if (res.ok) cardFile = new File([await res.blob()], 'SweetTimes-invite.png', { type: 'image/png' });
+  } catch (e) { console.warn(e); }
+};
+$('send-link').onclick = () => navigator.share({ title: 'การ์ดเชิญถึง Noon', text: 'มีการ์ดเชิญมาถึงแล้ว แตะเปิดดูนะ', url: INVITE_URL })
   .catch((e) => { if (e.name !== 'AbortError') toast('เปิดหน้าส่งไม่ได้ ใช้คัดลอกลิงก์แทน'); });
+$('send-card').onclick = async () => {
+  if (cardFile && navigator.canShare?.({ files: [cardFile] })) {
+    try { await navigator.share({ files: [cardFile] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = h('a', { href: 'icons/invite-card.png', download: 'SweetTimes-invite.png' });
+  a.click(); toast('บันทึกรูปการ์ดแล้ว ส่งต่อได้เลย');
+};
 $('copy-link').onclick = async () => {
-  try { await navigator.clipboard.writeText(SHARE_URL); toast('คัดลอกลิงก์แล้ว'); }
-  catch { toast('คัดลอกไม่ได้ พิมพ์ลิงก์ใต้ QR แทน'); }
+  try { await navigator.clipboard.writeText(INVITE_URL); toast('คัดลอกลิงก์การ์ดเชิญแล้ว'); }
+  catch { toast('คัดลอกไม่ได้ ใช้ส่งเป็นรูปแทน'); }
 };
 if (location.search) history.replaceState(null, '', location.pathname);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(console.warn);

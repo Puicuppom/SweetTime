@@ -1,6 +1,6 @@
 // เก็บเฉพาะไฟล์ของแอป ไม่เก็บข้อมูลนัดหมายหรือข้อมูลล็อกอิน
 const PREFIX = 'sweet-times-';
-const CACHE = PREFIX + 'v5';
+const CACHE = PREFIX + 'v6';
 const SHELL = [
   './', 'styles.css', 'app.js', 'vault.js', 'effects.js', 'manifest.json',
   'vendor/supabase-2.121.0.js',
@@ -30,7 +30,9 @@ self.addEventListener('activate', (e) => {
 
 async function networkFirst(req) {
   const cache = await caches.open(CACHE);
-  const key = req.mode === 'navigate' ? './' : req;
+  // หน้าแอปเก็บไว้ที่ './' เท่านั้น หน้าอื่น (การ์ดเชิญ) ต้องไม่ไปทับ
+  const path = new URL(req.url).pathname, root = new URL('./', self.registration.scope).pathname;
+  const key = req.mode === 'navigate' && (path === root || path === root + 'index.html') ? './' : req;
   const hit = await cache.match(key, { ignoreSearch: true });
   const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
     if (res.ok) cache.put(key, res.clone());

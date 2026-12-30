@@ -139,19 +139,18 @@
   <div class="set"><div><strong>ลายนิ้วมือ</strong><p class="note">ต้องสแกนทุกครั้งที่เข้าแอป</p></div></div>
   <div class="set"><div><strong>แจ้งเตือน</strong><p id="push-note" class="note"></p></div><button id="push-toggle" type="button" class="btn small"></button></div>
   <label class="set" id="hide-row" hidden><span><strong>ซ่อนข้อความแจ้งเตือน</strong><span class="note">ไม่โชว์รายละเอียดบนหน้าจอล็อก</span></span><input id="hide-text" type="checkbox" class="switch"></label>
-  <div class="set"><div><strong>แชร์แอป</strong><p class="note">ส่งลิงก์หรือ QR ให้ติดตั้ง</p></div><button id="open-share" type="button" class="btn small">แชร์</button></div>
+  <div class="set"><div><strong>แชร์แอป</strong><p class="note">ส่งการ์ดเชิญพร้อม QR และลิงก์</p></div><button id="open-share" type="button" class="btn small">แชร์</button></div>
   <div class="set" id="install-row" hidden><div><strong>ติดตั้งลงเครื่อง</strong><p id="install-note" class="note"></p></div><button id="install" type="button" class="btn small">ติดตั้ง</button></div>
   <div class="row"><button id="lock-now" type="button" class="btn quiet"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>ล็อกตอนนี้</button><button id="logout" type="button" class="btn quiet">ออกจากระบบ</button></div>
   <button type="button" class="link" data-close>เสร็จแล้ว</button>
 </div></dialog>
 
 <dialog id="share-sheet" aria-labelledby="share-h"><div class="share">
-  <h2 id="share-h">แชร์แอป</h2>
-  <p>ให้อีกฝ่ายสแกน QR นี้ หรือส่งลิงก์ไปให้</p>
-  <img class="qr" src="icons/qr.svg" width="220" height="220" alt="QR สำหรับเปิดหน้าติดตั้ง Sweet Times">
-  <p class="url">puicuppom.github.io/SweetTime</p>
-  <div class="row"><button id="copy-link" type="button" class="btn quiet">คัดลอกลิงก์</button><button id="send-link" type="button" class="btn primary"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>ส่งลิงก์</button></div>
-  <p class="note">ใครก็ติดตั้งได้ แต่เข้าใช้ได้เฉพาะบัญชีของ Pui กับ Noon</p>
+  <h2 id="share-h">การ์ดเชิญ</h2>
+  <img class="invcard" src="icons/invite-card.png" width="1080" height="1440" loading="lazy" alt="การ์ดเชิญถึง Noon จาก Pui พร้อม QR สำหรับติดตั้ง Sweet Times">
+  <a class="url" href="invite.html" target="_blank" rel="noopener">เปิดดูการ์ดเชิญ</a>
+  <button id="send-link" type="button" class="btn primary wide"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>ส่งการ์ดเชิญ</button>
+  <div class="row"><button id="send-card" type="button" class="btn quiet">ส่งเป็นรูป</button><button id="copy-link" type="button" class="btn quiet">คัดลอกลิงก์</button></div>
   <button type="button" class="link" data-close>เสร็จแล้ว</button>
 </div></dialog>
 
