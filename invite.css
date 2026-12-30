@@ -18,3 +18,6 @@
 .pocket .hrt { width: 46px; height: 44px; margin: 0 0 14px; filter: brightness(0) invert(1); }
 .flap { position: absolute; z-index: 1; left: 0; right: 0; bottom: 147px; height: 96px; background: #F0628F; clip-path: polygon(0 100%, 50% 0, 100% 100%); transform-origin: 50% 100%; animation: open .7s .35s var(--out) both; }
 @keyframes open { from { transform: scaleY(-1); z-index: 4; } to { transform: none; } }
+.how { text-align: left; margin: 12px 0 0; padding: 12px 14px 12px 34px; border-radius: 20px; background: #FFF3DD; font-size: .98rem; }
+.how li + li { margin-top: 4px; }
+.how li:only-child { list-style: none; margin-left: -18px; text-align: center; }

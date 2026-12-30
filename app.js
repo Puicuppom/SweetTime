@@ -728,13 +728,16 @@ const standalone = matchMedia('(display-mode: standalone)').matches || navigator
 const inApp = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
 function renderInstall() {
   $('get-app').hidden = !!standalone; $('install-row').hidden = !!standalone;
-  $('get-btn').hidden = $('install').hidden = !prompt;
+  const toChrome = inApp && !iOS;
+  $('get-btn').hidden = $('install').hidden = !prompt && !toChrome;
+  $('get-btn').textContent = $('install').textContent = toChrome ? 'เปิดใน Chrome' : 'ติดตั้ง';
   $('get-how').textContent = $('install-note').textContent = prompt ? 'เปิดเต็มจอเหมือนแอปทั่วไป'
     : inApp ? `เปิดหน้านี้ใน ${iOS ? 'Safari' : 'Chrome'} ก่อน จึงติดตั้งได้`
     : iOS ? 'กดปุ่มแชร์ใน Safari แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”'
     : 'กดเมนูของเบราว์เซอร์ แล้วเลือก “ติดตั้งแอป” หรือ “เพิ่มลงในหน้าจอหลัก”';
 }
 async function install() {
+  if (!prompt && inApp && !iOS) { location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`; return; }
   if (!prompt) return;
   const p = prompt; prompt = null;
   p.prompt();
@@ -747,8 +750,8 @@ $('install').onclick = install; $('get-btn').onclick = install;
 renderInstall();
 
 // ---------- แชร์แอป ----------
-// ส่งแค่ลิงก์สั้นๆ แชตจะแสดงเป็นรูป QR ที่แตะได้ ส่วนปุ่มในการ์ดเชิญจะพาออกจาก LINE ไปเบราว์เซอร์ที่ติดตั้งแอปได้
-const INVITE_URL = 'https://puicuppom.github.io/SweetTime/invite';
+// แชตแสดงลิงก์เป็นรูป QR ที่แตะได้ ห้ามตัดพารามิเตอร์ท้ายลิงก์: LINE ใช้ตัดสินใจเปิดเบราว์เซอร์ของเครื่อง ซึ่งเป็นที่เดียวที่ติดตั้งได้
+const INVITE_URL = 'https://puicuppom.github.io/SweetTime/invite?openExternalBrowser=1';
 $('open-share').onclick = () => $('share-sheet').showModal();
 $('send-link').onclick = async () => {
   try {
@@ -756,7 +759,8 @@ $('send-link').onclick = async () => {
     await navigator.clipboard.writeText(INVITE_URL); toast('คัดลอกลิงก์แล้ว วางในแชตได้เลย');
   } catch (e) { if (e.name !== 'AbortError') toast('เปิดหน้าส่งไม่ได้ ลองใหม่อีกครั้ง'); }
 };
-if (location.search) history.replaceState(null, '', location.pathname);
+if (/\bLine\//i.test(navigator.userAgent) && !location.search.includes('openExternalBrowser')) location.replace(location.pathname + '?openExternalBrowser=1');
+else if (location.search) history.replaceState(null, '', location.pathname);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(console.warn);
 
 // เปิดแอปมาต้องยืนยันตัวตนก่อนเสมอ ไม่เข้าให้อัตโนมัติ
