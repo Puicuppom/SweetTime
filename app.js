@@ -61,7 +61,7 @@ function toast(msg, ms = 3200) {
 }
 // ฐานข้อมูลเก็บเวลาตามที่พิมพ์ (เวลาไทย) จึงตัดเขตเวลาท้ายข้อความออกก่อนอ่าน
 const parse = (s) => new Date(String(s).replace(' ', 'T').replace(/(Z|[+-]\d\d(:?\d\d)?)$/, ''));
-const time = (d) => d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+const time = (d) => d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + '\u00a0น.';
 const fullDate = (d) => d.toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // ---------- หน้าล็อก ----------
@@ -185,8 +185,7 @@ async function enter(user, owner) {
   me = { id: user.id, email: user.email, owner, nick, partner: nick === 'Pui' ? 'Noon' : 'Pui' };
   const cached = await vault.get('data').catch(() => null);
   if (cached) { ({ dates, coupons, notices = [] } = cached); loaded = true; }
-  $('h-partner').textContent = 'สำหรับฉัน';
-  $('h-mine').textContent = 'สำหรับเธอ';
+  $('t-me').setAttribute('href', '#m-' + nick.toLowerCase()); $('t-you').setAttribute('href', '#m-' + me.partner.toLowerCase());
   $('me-nick').textContent = nick; $('me-mail').textContent = user.email;
   $('me-art').replaceChildren(svgUse('#m-' + nick.toLowerCase()));
   // ล็อกทุกครั้งที่สลับแอป กลับเข้ามาจึงควรอยู่หน้าเดิม
@@ -299,6 +298,8 @@ function render() {
   $('view-bell').hidden = view !== 'bell';
   $('view-settings').hidden = view !== 'settings';
   $('hero').hidden = view !== 'dates';
+  $('add-l').textContent = view === 'coupons' ? 'ให้คูปอง' : 'นัดเดต';
+  $('add-ic').setAttribute('href', view === 'coupons' ? '#i-gift' : '#i-date');
   $('hello').className = view === 'dates' ? '' : 'title';
   $('hello').textContent = { dates: `สวัสดี ${me.nick}`, coupons: 'คูปองของเรา', bell: 'แจ้งเตือน', settings: 'ตั้งค่า' }[view];
   $('partner-coupons').hidden = ctab !== 'theirs'; $('my-coupons').hidden = ctab !== 'mine';
@@ -346,8 +347,7 @@ function renderNext(g = groups()) {
     const d = parse(n.event_datetime);
     box.replaceChildren(h('p', { class: 'count' }, countdown(d)), h('p', { class: 'what' }, n.title), h('p', {}, `${fullDate(d)} ${time(d)}`), see || '');
   } else {
-    box.replaceChildren(h('p', { class: 'count' }, 'ไปไหนกันดี'), h('p', { class: 'what' }, 'ยังไม่มีเดตครั้งต่อไป'),
-      see || h('button', { class: 'btn', type: 'button', on: () => openDate() }, `ชวน ${me.partner} ไปเดต`));
+    box.replaceChildren(h('p', { class: 'count' }, 'ไปไหนกันดี'), h('p', { class: 'what' }, 'ยังไม่มีเดตครั้งต่อไป'), see || '');
   }
 }
 function pass(d) {
@@ -359,7 +359,8 @@ function pass(d) {
     h('div', { class: 'info' }, h('h3', {}, d.title), h('p', {}, `${time(at)} ${d.creator_name} ชวน`),
       h('div', { class: 'acts' },
         canSay ? h('button', { class: 'btn yes', type: 'button', on: (e) => accept(d, e.currentTarget) }, 'ไปด้วย')
-          : h('span', { class: 'state' }, wait ? (old ? 'ไม่ได้ตอบ' : `รอ ${d.creator_name === me.nick ? me.partner : me.nick} ตอบ`) : old ? 'ไปด้วยกันแล้ว' : 'ตอบรับแล้ว'),
+          : wait ? h('span', { class: 'state' }, !old && svgUse('#s-letter'), old ? 'ไม่ได้ตอบ' : `รอ ${d.creator_name === me.nick ? me.partner : me.nick} ตอบ`)
+            : h('span', { class: `state ${old ? 'together' : 'sure'}` }, svgUse(old ? '#s-hug' : '#s-heart'), old ? 'ไปด้วยกันแล้ว' : 'ตอบรับแล้ว'),
         h('button', { class: 'bin', type: 'button', 'aria-label': `ลบนัด ${d.title}`, on: () => remove('sweet_dates', d) }, icon('trash')))));
 }
 const SWEET = { th: ['berry', 'lilac', 'butter', 'mint', 'sky', 'peach'], st: ['heart', 'hug', 'boba', 'cake', 'flower', 'star'] };
@@ -528,9 +529,8 @@ function go(v) {
   if (v === 'bell') markRead();
   if (v === 'settings') renderPush();
 }
-$('add').onclick = () => $('new-sheet').showModal();
-$('new-date').onclick = () => { $('new-sheet').close(); openDate(); };
-$('new-coupon').onclick = () => { $('new-sheet').close(); openCoupon(); };
+// ปุ่มกลางบอกชัดว่าจะได้อะไร: หน้าคูปองคือให้คูปอง หน้าอื่นคือนัดเดต
+$('add').onclick = () => (view === 'coupons' ? openCoupon() : openDate());
 document.querySelectorAll('dialog').forEach((d) => {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 });
