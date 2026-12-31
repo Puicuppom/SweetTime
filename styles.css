@@ -125,7 +125,7 @@ textarea { resize: vertical; }
 @keyframes pop-in { from { transform: scale(0); } }
 .hero { display: flex; align-items: flex-end; gap: 6px; }
 .next { flex: 1; min-width: 0; margin-top: 8px; min-height: 142px; display: flex; flex-direction: column; justify-content: center; }
-.next .count { font-size: 2.6rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.next .count { font-size: min(2.6rem, 9.3vw); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .next .what { font-size: 1.2rem; font-weight: 600; overflow-wrap: anywhere; }
 .next p:not([class]) { color: #FFE3EA; }
 .next .btn { background: #fff; color: #A3194A; box-shadow: 0 0 0 3px #ffffff33; align-self: flex-start; margin-top: 12px; min-height: 46px; padding: 8px 18px; }
@@ -179,6 +179,36 @@ textarea { resize: vertical; }
 .yes { min-height: 44px; padding: 6px 22px; background: var(--satin); color: #fff; box-shadow: inset 0 2px #ffffff40; }
 .bin { width: 44px; height: 44px; display: grid; place-items: center; color: #8F6778; margin-left: auto; }
 .bin .ic { width: 20px; }
+
+/* อัลบั้มความทรงจำ */
+.album { grid-template-columns: 1fr 1fr; gap: 26px 16px; padding: 10px 4px; align-items: start; }
+.polaroid { position: relative; display: block; width: 100%; padding: 10px 10px 14px; background: #fffdfb; border-radius: 6px; box-shadow: 0 1px 2px #4a12302e, 0 10px 22px #6e12382e; color: var(--ink); transition: transform .35s var(--boing); }
+.polaroid::before { content: ""; position: absolute; z-index: 1; top: -11px; left: 50%; width: 74px; height: 24px; margin-left: -37px; transform: rotate(-3deg); opacity: .88;
+  background: repeating-linear-gradient(90deg, #ffffff80 0 5px, #0000 5px 11px), #FF9DBB; clip-path: polygon(0 0, 4% 25%, 0 50%, 4% 75%, 0 100%, 100% 100%, 96% 75%, 100% 50%, 96% 25%, 100% 0); }
+.album .polaroid:nth-child(odd) { transform: rotate(-2.5deg); } .album .polaroid:nth-child(even) { transform: rotate(2deg) translateY(12px); }
+.album .polaroid:nth-child(3n+2)::before { background-color: var(--gold); transform: rotate(4deg); } .album .polaroid:nth-child(3n)::before { background-color: #C9B0FF; }
+.album .polaroid:active { transform: rotate(0) scale(1.04); }
+.scene { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 3px; container-type: inline-size; }
+.scene::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 24px #4a123038; background: linear-gradient(125deg, #ffffff3d, #fff0 38%); }
+.scene i, .scene svg { position: absolute; }
+.scene .a, .scene .b { width: 47%; height: auto; aspect-ratio: 120/118; bottom: 9%; } .scene .a { left: 9%; } .scene .b { right: 9%; }
+.scene .prop { width: 25%; height: auto; aspect-ratio: 1; left: 37.5%; bottom: 5%; filter: drop-shadow(0 2px 3px #4a123059); }
+.orb { width: 24%; aspect-ratio: 1; border-radius: 50%; top: 12%; right: 14%; }
+.hill { left: -20%; right: -20%; bottom: -34%; height: 66%; border-radius: 50%; }
+.morning { background: linear-gradient(#FFD3DE, #FFF1D6 75%); } .morning .orb { background: #FFE08A; box-shadow: 0 0 0 10px #ffe08a4d; } .morning .hill { background: #A9DDC2; }
+.day { background: radial-gradient(ellipse 16% 6% at 26% 20%, #fff 98%, #0000), radial-gradient(ellipse 11% 6% at 34% 16%, #fff 98%, #0000), linear-gradient(#9AD6F7, #E3F5FF 75%); } .day .orb { background: #FFD766; box-shadow: 0 0 0 9px #ffd7664d; } .day .hill { background: #8FD0A8; }
+.sunset { background: linear-gradient(#8E3A78, #F0708A 45%, #FFC38F 80%); } .sunset .orb { background: #FFE3A3; top: 34%; right: 38%; box-shadow: 0 0 30px 10px #ffd98a99; } .sunset .hill { background: #7A2A5C; }
+.night { background: radial-gradient(circle at 18% 20%, #fff 1.2%, #0000 1.5%), radial-gradient(circle at 42% 11%, #ffe3a3 1%, #0000 1.3%), radial-gradient(circle at 30% 38%, #fff .9%, #0000 1.2%), radial-gradient(circle at 60% 28%, #fff 1%, #0000 1.3%), radial-gradient(circle at 90% 44%, #ffe3a3 1.1%, #0000 1.4%), linear-gradient(#2C1450, #7A1F55 80%); }
+.night .orb { background: none; box-shadow: inset -9cqw 3cqw 0 0 #FFE3A3; transform: rotate(-18deg); } .night .hill { background: #4A1240; }
+.cap { display: grid; gap: 1px; padding: 4px 2px 0; text-align: center; line-height: 1.4; }
+.cap strong { font-size: 1rem; line-height: 1.55; padding-top: .4em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cap small { font-size: .88rem; color: var(--soft); }
+.missed .scene { filter: grayscale(.85) opacity(.75); }
+#mem-body { padding: 14px 8px 4px; }
+#mem-body .polaroid { max-width: 330px; margin: 0 auto; padding: 14px 14px 20px; transform: rotate(-1.5deg); animation: develop .7s var(--out); }
+@keyframes develop { from { transform: rotate(-8deg) scale(.8); filter: brightness(1.6) saturate(.2); } }
+#mem-body .cap strong { font-size: 1.35rem; -webkit-line-clamp: 5; } #mem-body .cap small { font-size: 1rem; }
+#mem-del { flex: none; }
 
 /* คูปอง: ขอบหยักแบบแสตมป์ ลายผ้าตามสี สติกเกอร์อยู่บนวงกลมนุ่ม */
 .th-berry { --a: #FFB3C8; --b: #FFC6D6; --d: #A3174A; } .th-lilac { --a: #D5C2FF; --b: #E2D5FF; --d: #55348F; }

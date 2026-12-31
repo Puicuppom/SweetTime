@@ -88,7 +88,7 @@ function lock() {
   locked = true; me = null; loaded = false; mem.clear(); vault.close();
   db.auth.stopAutoRefresh();
   dates = []; coupons = []; notices = [];
-  for (const id of ['dates', 'partner-coupons', 'my-coupons', 'next', 'hello', 'notices']) $(id).replaceChildren();
+  for (const id of ['dates', 'partner-coupons', 'my-coupons', 'next', 'hello', 'notices', 'mem-body']) $(id).replaceChildren();
   endUse?.();
   document.querySelectorAll('dialog[open]').forEach((d) => d.close());
   $('password').value = '';
@@ -318,7 +318,8 @@ function render() {
     return;
   }
   const none = { upcoming: 'ยังไม่มีนัดเร็วๆ นี้', pending: 'ไม่มีคำชวนที่รอตอบ', past: 'เดตที่ผ่านไปแล้วจะมาเก็บไว้ตรงนี้' };
-  $('dates').replaceChildren(...(g[tab].length ? g[tab].map(pass) : [empty(none[tab], tab === 'past' ? '#s-star' : tab === 'pending' ? '#s-flower' : '#s-hug')]));
+  $('dates').classList.toggle('album', tab === 'past' && g.past.length > 0);
+  $('dates').replaceChildren(...(g[tab].length ? g[tab].map((d) => (tab === 'past' ? polaroid(d) : pass(d))) : [empty(none[tab], tab === 'past' ? '#s-star' : tab === 'pending' ? '#s-flower' : '#s-hug')]));
   // ใบที่พร้อมใช้อยู่บนสุด ใบที่ใช้แล้วพับเก็บไว้ด้านล่าง
   const shelf = (box, list, own, none) => {
     const was = $(box).querySelector('details')?.open, live = list.filter((c) => !c.is_used), used = list.filter((c) => c.is_used);
@@ -350,6 +351,26 @@ function renderNext(g = groups()) {
   } else {
     box.replaceChildren(h('p', { class: 'count' }, 'ไปไหนกันดี'), h('p', { class: 'what' }, 'ยังไม่มีเดตครั้งต่อไป'), see || '');
   }
+}
+// ---------- อัลบั้มความทรงจำ ----------
+// ฉากตามเวลาจริงของเดต ของประกอบตามคำในชื่อนัด
+const PROPS = [[/บอล|ฟุตบอล/, '#p-ball'], [/หนัง|ซีรี|เน็ตฟลิก|netflix/i, '#p-film'], [/กาแฟ|คาเฟ่|ชานม|ชาเย็น|ชาเขียว/, '#s-boba'], [/เค้ก|ขนม|ของหวาน|วันเกิด|ครบรอบ/, '#s-cake'],
+  [/กิน|ข้าว|บุฟเฟ่|ชาบู|หมูกระทะ|ปิ้งย่าง|อาหาร/, '#p-food'], [/เที่ยว|ทะเล|ขับรถ|ภูเขา|ทริป/, '#p-trip'], [/เดินเล่น|สวน|ดอกไม้/, '#s-flower']];
+function polaroid(d, big) {
+  const at = parse(d.event_datetime), hr = at.getHours(), missed = d.status !== 'accepted';
+  const scene = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 16 ? 'day' : hr >= 16 && hr < 19 ? 'sunset' : 'night';
+  const prop = PROPS.find(([re]) => re.test(d.title))?.[1] ?? '#s-heart';
+  const year = at.getFullYear() !== new Date().getFullYear();
+  return h(big ? 'figure' : 'button', { class: `polaroid ${missed ? 'missed' : ''}`, ...(!big && { type: 'button', on: () => openMemory(d) }) },
+    h('span', { class: `scene ${scene}`, 'aria-hidden': 'true' }, h('i', { class: 'orb' }), h('i', { class: 'hill' }), svgUse('#m-pui', 'a'), svgUse('#m-noon', 'b'), svgUse(prop, 'prop')),
+    h('span', { class: 'cap' }, h('strong', {}, d.title),
+      h('small', {}, big ? `${fullDate(at)} ${at.getFullYear() + 543} ${time(at)}` : at.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', ...(year && { year: '2-digit' }) })),
+      big && h('small', {}, missed ? 'คำชวนนี้ไม่ได้ตอบ' : `${d.creator_name} ชวน และเราไปด้วยกันแล้ว`)));
+}
+function openMemory(d) {
+  $('mem-body').replaceChildren(polaroid(d, true));
+  $('mem-del').onclick = () => { $('mem-sheet').close(); remove('sweet_dates', d); };
+  $('mem-sheet').showModal();
 }
 function pass(d) {
   const at = parse(d.event_datetime), old = at < new Date(), wait = d.status === 'pending';
