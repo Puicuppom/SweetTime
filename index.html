@@ -60,7 +60,12 @@
   <header class="sky">
     <div class="clouds" aria-hidden="true"><svg class="cl c1" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl c2" aria-hidden="true"><use href="#cloud"/></svg></div>
     <div class="bar">
+      <button id="back" class="round" type="button" aria-label="กลับ" hidden><svg class="ic flipx" aria-hidden="true"><use href="#i-next"/></svg></button>
       <p id="hello"></p>
+      <div class="tools">
+        <button type="button" data-view="bell" id="open-bell" class="round" aria-label="แจ้งเตือน"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><b id="bell-n" hidden></b></button>
+        <button type="button" data-view="settings" id="open-settings" class="round" aria-label="ตั้งค่า"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
+      </div>
     </div>
     <div id="hero" class="hero"><div id="next" class="next"></div><div class="duo mini" aria-hidden="true"><svg class="puff pui" aria-hidden="true"><use href="#m-pui"/></svg><svg class="puff noon" aria-hidden="true"><use href="#m-noon"/></svg></div></div>
   </header>
@@ -112,10 +117,8 @@
 
   <nav class="dock" aria-label="เมนูหลัก">
     <button type="button" data-view="dates"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>นัดหมาย</span></button>
-    <button type="button" data-view="coupons"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg><span>คูปอง</span></button>
     <button type="button" id="add"><span class="fab"><svg aria-hidden="true"><use id="add-ic" href="#i-date"/></svg></span><span id="add-l">นัดเดต</span></button>
-    <button type="button" data-view="bell" id="open-bell"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><b id="bell-n" hidden></b><span>แจ้งเตือน</span></button>
-    <button type="button" data-view="settings" id="open-settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>ตั้งค่า</span></button>
+    <button type="button" data-view="coupons"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg><span>คูปอง</span></button>
   </nav>
 </div>
 

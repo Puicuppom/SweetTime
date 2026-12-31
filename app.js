@@ -298,6 +298,7 @@ function render() {
   $('view-bell').hidden = view !== 'bell';
   $('view-settings').hidden = view !== 'settings';
   $('hero').hidden = view !== 'dates';
+  $('back').hidden = view === 'dates' || view === 'coupons';
   $('add-l').textContent = view === 'coupons' ? 'ให้คูปอง' : 'นัดเดต';
   $('add-ic').setAttribute('href', view === 'coupons' ? '#i-gift' : '#i-date');
   $('hello').className = view === 'dates' ? '' : 'title';
@@ -524,7 +525,11 @@ $('coupon-form').onsubmit = (e) => {
 document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(); }; });
 document.querySelectorAll('[data-view]').forEach((b) => { b.onclick = () => go(b.dataset.view); });
 document.querySelectorAll('[data-ctab]').forEach((b) => { b.onclick = () => { ctab = b.dataset.ctab; render(); }; });
+// กระดิ่งและตั้งค่าเปิดซ้อนจากหน้าหลัก กดกลับแล้วต้องไปหน้าเดิม
+let home = 'dates';
+$('back').onclick = () => go(home);
 function go(v) {
+  if (view === 'dates' || view === 'coupons') home = view;
   view = v; render(); scrollTo(0, 0);
   if (v === 'bell') markRead();
   if (v === 'settings') renderPush();
@@ -602,7 +607,7 @@ function ago(s) {
 function renderBell() {
   const n = notices.filter((x) => !x.read_at).length;
   $('bell-n').hidden = !n; $('bell-n').textContent = n > 9 ? '9+' : n;
-  $('bell-n').setAttribute('aria-label', `ยังไม่อ่าน ${n} รายการ`);
+  $('open-bell').setAttribute('aria-label', n ? `แจ้งเตือน ยังไม่อ่าน ${n} รายการ` : 'แจ้งเตือน');
   $('notices').replaceChildren(...(notices.length ? notices.map((x) => h('button', { class: `notice ${x.read_at ? '' : 'new'}`, type: 'button', on: () => { route(x.kind); render(); scrollTo(0, 0); } },
     svgUse(NOTICE[x.kind]?.[0] ?? '#s-heart'), h('span', {}, h('strong', {}, x.title), h('span', {}, x.body), h('small', {}, ago(x.created_at))))) : [empty('ยังไม่มีแจ้งเตือน', '#s-moon')]));
 }
