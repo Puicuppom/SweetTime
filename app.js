@@ -319,7 +319,7 @@ function render() {
   }
   const none = { upcoming: 'ยังไม่มีนัดเร็วๆ นี้', pending: 'ไม่มีคำชวนที่รอตอบ', past: 'เดตที่ผ่านไปแล้วจะมาเก็บไว้ตรงนี้' };
   $('dates').classList.toggle('album', tab === 'past' && g.past.length > 0);
-  $('dates').replaceChildren(...(g[tab].length ? g[tab].map((d) => (tab === 'past' ? polaroid(d) : pass(d))) : [empty(none[tab], tab === 'past' ? '#s-star' : tab === 'pending' ? '#s-flower' : '#s-hug')]));
+  $('dates').replaceChildren(...(g[tab].length ? g[tab].map((d) => (tab === 'past' ? envelope(d) : pass(d))) : [empty(none[tab], tab === 'past' ? '#s-star' : tab === 'pending' ? '#s-flower' : '#s-hug')]));
   // ใบที่พร้อมใช้อยู่บนสุด ใบที่ใช้แล้วพับเก็บไว้ด้านล่าง
   const shelf = (box, list, own, none) => {
     const was = $(box).querySelector('details')?.open, live = list.filter((c) => !c.is_used), used = list.filter((c) => c.is_used);
@@ -353,22 +353,23 @@ function renderNext(g = groups()) {
   }
 }
 // ---------- อัลบั้มความทรงจำ ----------
-// ฉากตามเวลาจริงของเดต ของประกอบตามคำในชื่อนัด
-const PROPS = [[/บอล|ฟุตบอล/, '#p-ball'], [/หนัง|ซีรี|เน็ตฟลิก|netflix/i, '#p-film'], [/กาแฟ|คาเฟ่|ชานม|ชาเย็น|ชาเขียว/, '#s-boba'], [/เค้ก|ขนม|ของหวาน|วันเกิด|ครบรอบ/, '#s-cake'],
-  [/กิน|ข้าว|บุฟเฟ่|ชาบู|หมูกระทะ|ปิ้งย่าง|อาหาร/, '#p-food'], [/เที่ยว|ทะเล|ขับรถ|ภูเขา|ทริป/, '#p-trip'], [/เดินเล่น|สวน|ดอกไม้/, '#s-flower']];
-function polaroid(d, big) {
-  const at = parse(d.event_datetime), hr = at.getHours(), missed = d.status !== 'accepted';
-  const scene = hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 16 ? 'day' : hr >= 16 && hr < 19 ? 'sunset' : 'night';
-  const prop = PROPS.find(([re]) => re.test(d.title))?.[1] ?? '#s-heart';
-  const year = at.getFullYear() !== new Date().getFullYear();
-  return h(big ? 'figure' : 'button', { class: `polaroid ${missed ? 'missed' : ''}`, ...(!big && { type: 'button', on: () => openMemory(d) }) },
-    h('span', { class: `scene ${scene}`, 'aria-hidden': 'true' }, h('i', { class: 'orb' }), h('i', { class: 'hill' }), svgUse('#m-pui', 'a'), svgUse('#m-noon', 'b'), svgUse(prop, 'prop')),
-    h('span', { class: 'cap' }, h('strong', {}, d.title),
-      h('small', {}, big ? `${fullDate(at)} ${at.getFullYear() + 543} ${time(at)}` : at.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', ...(year && { year: '2-digit' }) })),
-      big && h('small', {}, missed ? 'คำชวนนี้ไม่ได้ตอบ' : `${d.creator_name} ชวน และเราไปด้วยกันแล้ว`)));
+// ในอัลบั้มเห็นแค่ซองกับวันที่ ชื่อนัดอยู่ข้างใน ต้องแตะเปิดซองก่อน
+const sceneOf = (at) => { const hr = at.getHours(); return hr >= 5 && hr < 10 ? 'morning' : hr >= 10 && hr < 16 ? 'day' : hr >= 16 && hr < 19 ? 'sunset' : 'night'; };
+function envelope(d) {
+  const at = parse(d.event_datetime), missed = d.status !== 'accepted';
+  const when = at.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', ...(at.getFullYear() !== new Date().getFullYear() && { year: '2-digit' }) });
+  return h('button', { class: `envelope e-${sceneOf(at)} ${missed ? 'missed' : ''}`, type: 'button', 'aria-label': `เปิดซองความทรงจำ ${fullDate(at)}`, on: () => openMemory(d) },
+    h('span', { class: 'flap' }), h('span', { class: 'seal' }, svgUse('#i-heart')), h('span', { class: 'when' }, when));
+}
+function polaroid(d) {
+  const at = parse(d.event_datetime), missed = d.status !== 'accepted';
+  return h('figure', { class: `polaroid ${missed ? 'missed' : ''}` },
+    h('span', { class: `scene ${sceneOf(at)}`, 'aria-hidden': 'true' }, h('i', { class: 'orb' }), h('i', { class: 'hill' }), svgUse('#m-pui', 'a'), svgUse('#m-noon', 'b')),
+    h('figcaption', { class: 'cap' }, h('strong', {}, d.title), h('small', {}, `${fullDate(at)} ${at.getFullYear() + 543} ${time(at)}`),
+      h('small', {}, missed ? 'คำชวนนี้ไม่ได้ตอบ' : `${d.creator_name} ชวน และเราไปด้วยกันแล้ว`)));
 }
 function openMemory(d) {
-  $('mem-body').replaceChildren(polaroid(d, true));
+  $('mem-body').replaceChildren(h('div', { class: `opened e-${sceneOf(parse(d.event_datetime))}` }, h('span', { class: 'flap' }), polaroid(d), h('span', { class: 'pocket' }, svgUse('#i-heart'))));
   $('mem-del').onclick = () => { $('mem-sheet').close(); remove('sweet_dates', d); };
   $('mem-sheet').showModal();
 }
